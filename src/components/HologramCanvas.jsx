@@ -1,0 +1,632 @@
+import { useEffect, useRef } from 'react'
+import * as THREE from 'three'
+import { CONSTELLATION_NODES, CONSTELLATION_EDGES, HUD_THEMES } from '../data/portfolioData'
+import { audioEngine } from '../audio/audioEngine'
+
+const CORE_VERTEX_SHADER = `
+  uniform float uTime;
+  uniform float uPulse;
+  uniform float uExcite;
+  varying vec3 vNormal;
+  varying vec3 vWorldPos;
+  varying float vDisp;
+
+  // Lightweight 3D organic harmonic field for smooth GPU deformation
+  float gyroid(vec3 p) {
+    return dot(sin(p), cos(p.yzx));
+  }
+
+  void main() {
+    vec3 p = position;
+    float wave1 = gyroid(p * 1.9 + vec3(uTime * 0.65, -uTime * 0.45, uTime * 0.35));
+    float wave2 = gyroid(p * 3.8 - vec3(uTime * 0.9, uTime * 0.7, -uTime * 0.5)) * 0.45;
+    float ripple = sin(length(p.xy) * 6.0 - uTime * 7.5) * uPulse * 0.38;
+    float disp = (wave1 * 0.14 + wave2 * 0.08) * (1.0 + uExcite * 0.85) + ripple;
+
+    vec3 displaced = position + normal * disp;
+    vDisp = disp;
+    vNormal = normalize(normalMatrix * normal);
+    vec4 worldPosition = modelMatrix * vec4(displaced, 1.0);
+    vWorldPos = worldPosition.xyz;
+
+    gl_Position = projectionMatrix * viewMatrix * worldPosition;
+  }
+`
+
+const CORE_FRAGMENT_SHADER = `
+  uniform float uTime;
+  uniform float uPulse;
+  uniform vec3 uColorA;
+  uniform vec3 uColorB;
+  uniform vec3 uColorCore;
+  varying vec3 vNormal;
+  varying vec3 vWorldPos;
+  varying float vDisp;
+
+  void main() {
+    vec3 viewDir = normalize(cameraPosition - vWorldPos);
+    float fresnel = pow(1.0 - max(dot(normalize(vNormal), viewDir), 0.0), 2.35);
+
+    // Holographic scanline bands across the neural core
+    float scan = sin(vWorldPos.y * 22.0 - uTime * 4.2) * 0.5 + 0.5;
+    float fineScan = sin(vWorldPos.y * 65.0 + uTime * 9.0) * 0.5 + 0.5;
+    float energy = smoothstep(-0.18, 0.28, vDisp);
+
+    vec3 baseCol = mix(uColorB * 0.35, uColorA, energy);
+    vec3 rimCol = mix(uColorA, uColorCore, fresnel);
+    vec3 col = mix(baseCol, rimCol, fresnel * 0.85 + 0.15);
+
+    col += uColorCore * pow(scan, 4.0) * 0.25;
+    col += uColorA * fineScan * 0.08;
+    col += uColorCore * uPulse * 0.65;
+
+    float alpha = clamp(0.26 + fresnel * 0.72 + energy * 0.22 + uPulse * 0.25, 0.18, 0.96);
+    gl_FragColor = vec4(col, alpha);
+  }
+`
+
+const STAR_VERTEX_SHADER = `
+  attribute float aScale;
+  attribute float aPhase;
+  uniform float uTime;
+  uniform float uPulse;
+  varying float vAlpha;
+
+  void main() {
+    vec3 pos = position;
+    pos.y += sin(uTime * 0.35 + aPhase) * 0.25;
+    pos.x += cos(uTime * 0.25 + aPhase * 1.3) * 0.2;
+    pos *= (1.0 + uPulse * 0.08);
+
+    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+    gl_PointSize = aScale * (180.0 / -mvPosition.z);
+    vAlpha = 0.35 + 0.55 * (sin(uTime * 1.8 + aPhase) * 0.5 + 0.5);
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`
+
+const STAR_FRAGMENT_SHADER = `
+  uniform vec3 uColorA;
+  uniform vec3 uColorB;
+  varying float vAlpha;
+
+  void main() {
+    float dist = length(gl_PointCoord - vec2(0.5));
+    if (dist > 0.5) discard;
+    float glow = pow(1.0 - dist * 2.0, 2.2);
+    vec3 col = mix(uColorB, uColorA, glow);
+    gl_FragColor = vec4(col, glow * vAlpha);
+  }
+`
+
+export default function HologramCanvas({
+  themeId = 'cyan',
+  activeSection = 'core',
+  activeCluster = 'ALL',
+  selectedNodeId = null,
+  pulseTrigger = 0,
+  interactiveMode = false,
+  onSelectNode,
+  onHoverNode,
+  onTelemetryUpdate,
+  onReticleUpdate,
+}) {
+  const mountRef = useRef(null)
+  const stateRef = useRef({
+    themeId,
+    activeSection,
+    activeCluster,
+    selectedNodeId,
+    interactiveMode,
+    pulseStrength: 0,
+  })
+
+  // Keep reactive props synchronized inside animation loop without recreating WebGL context
+  useEffect(() => {
+    stateRef.current.themeId = themeId
+    stateRef.current.activeSection = activeSection
+    stateRef.current.activeCluster = activeCluster
+    stateRef.current.selectedNodeId = selectedNodeId
+    stateRef.current.interactiveMode = interactiveMode
+  }, [themeId, activeSection, activeCluster, selectedNodeId, interactiveMode])
+
+  useEffect(() => {
+    if (pulseTrigger > 0) {
+      stateRef.current.pulseStrength = 1.0
+    }
+  }, [pulseTrigger])
+
+  useEffect(() => {
+    const container = mountRef.current
+    if (!container) return
+
+    let renderer
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      })
+    } catch {
+      return
+    }
+
+    const width = container.clientWidth || window.innerWidth
+    const height = container.clientHeight || window.innerHeight
+    renderer.setSize(width, height)
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    renderer.setClearColor(0x000000, 0)
+    container.appendChild(renderer.domElement)
+
+    const scene = new THREE.Scene()
+    scene.fog = new THREE.FogExp2(0x030712, 0.032)
+
+    const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 120)
+    camera.position.set(0, 0.3, 10.2)
+
+    const initialTheme = HUD_THEMES[stateRef.current.themeId] || HUD_THEMES.cyan
+
+    // Root Constellation Group (rotates via drag + idle precession)
+    const constellationGroup = new THREE.Group()
+    scene.add(constellationGroup)
+
+    // 1. Central Neural Shader Core
+    const coreUniforms = {
+      uTime: { value: 0 },
+      uPulse: { value: 0 },
+      uExcite: { value: 0 },
+      uColorA: { value: new THREE.Color(...initialTheme.shaderA) },
+      uColorB: { value: new THREE.Color(...initialTheme.shaderB) },
+      uColorCore: { value: new THREE.Color(...initialTheme.shaderCore) },
+    }
+
+    const coreGeo = new THREE.IcosahedronGeometry(1.5, 5)
+    const coreMat = new THREE.ShaderMaterial({
+      vertexShader: CORE_VERTEX_SHADER,
+      fragmentShader: CORE_FRAGMENT_SHADER,
+      uniforms: coreUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+    const coreMesh = new THREE.Mesh(coreGeo, coreMat)
+    constellationGroup.add(coreMesh)
+
+    // 2. Outer Geodesic Wireframe Cage
+    const cageGeo = new THREE.IcosahedronGeometry(1.92, 2)
+    const cageMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(initialTheme.primary),
+      wireframe: true,
+      transparent: true,
+      opacity: 0.16,
+      blending: THREE.AdditiveBlending,
+    })
+    const cageMesh = new THREE.Mesh(cageGeo, cageMat)
+    constellationGroup.add(cageMesh)
+
+    // 3. Gyroscopic Orbital Rings
+    const rings = []
+    const ringConfigs = [
+      { radius: 2.55, tube: 0.012, tiltX: Math.PI * 0.38, tiltY: 0.25, speed: 0.22 },
+      { radius: 3.15, tube: 0.01, tiltX: -Math.PI * 0.28, tiltY: -0.42, speed: -0.16 },
+      { radius: 3.85, tube: 0.008, tiltX: Math.PI * 0.48, tiltY: 0.65, speed: 0.11 },
+    ]
+    ringConfigs.forEach((cfg, idx) => {
+      const rGeo = new THREE.TorusGeometry(cfg.radius, cfg.tube, 12, 120)
+      const rMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(idx % 2 === 0 ? initialTheme.primary : initialTheme.secondary),
+        transparent: true,
+        opacity: 0.28,
+        blending: THREE.AdditiveBlending,
+      })
+      const rMesh = new THREE.Mesh(rGeo, rMat)
+      rMesh.rotation.set(cfg.tiltX, cfg.tiltY, 0)
+      constellationGroup.add(rMesh)
+      rings.push({ mesh: rMesh, mat: rMat, speed: cfg.speed })
+    })
+
+    // 4. Interactive Skill & Project Constellation Nodes
+    const nodeMap = new Map()
+    const nodePickables = []
+    const sphereGeo = new THREE.OctahedronGeometry(0.16, 2)
+    const haloGeo = new THREE.RingGeometry(0.24, 0.29, 28)
+
+    CONSTELLATION_NODES.forEach((node) => {
+      const group = new THREE.Group()
+      group.position.set(...node.position)
+
+      const isProject = node.cluster === 'PROJECTS'
+      const mat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(isProject ? initialTheme.accent : initialTheme.primary),
+        transparent: true,
+        opacity: 0.92,
+      })
+      const mesh = new THREE.Mesh(sphereGeo, mat)
+      if (isProject) mesh.scale.setScalar(1.35)
+      mesh.userData = { nodeId: node.id }
+
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(initialTheme.secondary),
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending,
+      })
+      const halo = new THREE.Mesh(haloGeo, haloMat)
+
+      group.add(mesh)
+      group.add(halo)
+      constellationGroup.add(group)
+
+      nodePickables.push(mesh)
+      nodeMap.set(node.id, {
+        data: node,
+        group,
+        mesh,
+        mat,
+        halo,
+        haloMat,
+        basePos: new THREE.Vector3(...node.position),
+      })
+    })
+
+    // 5. Synaptic Connection Filaments
+    const edgeObjects = []
+    CONSTELLATION_EDGES.forEach(([aId, bId]) => {
+      const a = nodeMap.get(aId)
+      const b = nodeMap.get(bId)
+      if (!a || !b) return
+      const pts = [a.basePos.clone(), b.basePos.clone()]
+      const geo = new THREE.BufferGeometry().setFromPoints(pts)
+      const mat = new THREE.LineBasicMaterial({
+        color: new THREE.Color(initialTheme.primary),
+        transparent: true,
+        opacity: 0.22,
+        blending: THREE.AdditiveBlending,
+      })
+      const line = new THREE.Line(geo, mat)
+      constellationGroup.add(line)
+      edgeObjects.push({ aId, bId, line, mat })
+    })
+
+    // Radial spokes from core to project nodes
+    CONSTELLATION_NODES.filter((n) => n.cluster === 'PROJECTS').forEach((n) => {
+      const geo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(...n.position),
+      ])
+      const mat = new THREE.LineBasicMaterial({
+        color: new THREE.Color(initialTheme.secondary),
+        transparent: true,
+        opacity: 0.16,
+        blending: THREE.AdditiveBlending,
+      })
+      const line = new THREE.Line(geo, mat)
+      constellationGroup.add(line)
+      edgeObjects.push({ aId: 'CORE', bId: n.id, line, mat })
+    })
+
+    // 6. Deep Space Quantum Starfield
+    const starCount = 1500
+    const starPositions = new Float32Array(starCount * 3)
+    const starScales = new Float32Array(starCount)
+    const starPhases = new Float32Array(starCount)
+
+    for (let i = 0; i < starCount; i++) {
+      const radius = 8 + Math.random() * 28
+      const theta = Math.random() * Math.PI * 2
+      const phi = Math.acos(2 * Math.random() - 1)
+      starPositions[i * 3] = radius * Math.sin(phi) * Math.cos(theta)
+      starPositions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta)
+      starPositions[i * 3 + 2] = radius * Math.cos(phi)
+      starScales[i] = 0.6 + Math.random() * 2.2
+      starPhases[i] = Math.random() * Math.PI * 2
+    }
+
+    const starGeo = new THREE.BufferGeometry()
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3))
+    starGeo.setAttribute('aScale', new THREE.BufferAttribute(starScales, 1))
+    starGeo.setAttribute('aPhase', new THREE.BufferAttribute(starPhases, 1))
+
+    const starUniforms = {
+      uTime: { value: 0 },
+      uPulse: { value: 0 },
+      uColorA: { value: new THREE.Color(...initialTheme.shaderA) },
+      uColorB: { value: new THREE.Color(...initialTheme.shaderB) },
+    }
+
+    const starMat = new THREE.ShaderMaterial({
+      vertexShader: STAR_VERTEX_SHADER,
+      fragmentShader: STAR_FRAGMENT_SHADER,
+      uniforms: starUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    })
+    const starPoints = new THREE.Points(starGeo, starMat)
+    scene.add(starPoints)
+
+    // Pointer, Raycaster & Orbit Inertia
+    const raycaster = new THREE.Raycaster()
+    const pointer = new THREE.Vector2(99, 99)
+    let isDragging = false
+    let dragMoved = false
+    let prevX = 0
+    let prevY = 0
+    let rotVelX = 0
+    let rotVelY = 0
+    let manualRotX = 0.12
+    let manualRotY = 0
+    let lastHoveredId = null
+
+    const onPointerMove = (e) => {
+      const rect = renderer.domElement.getBoundingClientRect()
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1
+      const ny = -((e.clientY - rect.top) / rect.height) * 2 + 1
+      pointer.set(nx, ny)
+
+      if (isDragging) {
+        const dx = e.clientX - prevX
+        const dy = e.clientY - prevY
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragMoved = true
+        rotVelY = dx * 0.0055
+        rotVelX = dy * 0.0045
+        manualRotY += rotVelY
+        manualRotX = THREE.MathUtils.clamp(manualRotX + rotVelX, -0.95, 0.95)
+        prevX = e.clientX
+        prevY = e.clientY
+      }
+    }
+
+    const onPointerDown = (e) => {
+      isDragging = true
+      dragMoved = false
+      prevX = e.clientX
+      prevY = e.clientY
+    }
+
+    const onPointerUp = () => {
+      if (isDragging && !dragMoved && lastHoveredId) {
+        audioEngine.playLock()
+        onSelectNode?.(lastHoveredId)
+      }
+      isDragging = false
+    }
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
+    window.addEventListener('pointerdown', onPointerDown, { passive: true })
+    window.addEventListener('pointerup', onPointerUp, { passive: true })
+
+    const onResize = () => {
+      const w = container.clientWidth || window.innerWidth
+      const h = container.clientHeight || window.innerHeight
+      camera.aspect = w / h
+      camera.updateProjectionMatrix()
+      renderer.setSize(w, h)
+    }
+    window.addEventListener('resize', onResize)
+
+    // Animation Loop
+    const clock = new THREE.Clock()
+    let animId = 0
+    let frameCount = 0
+    let fpsTimer = 0
+    let currentFps = 60
+    const tempVec = new THREE.Vector3()
+
+    const animate = () => {
+      animId = requestAnimationFrame(animate)
+      const dt = Math.min(clock.getDelta(), 0.05)
+      const elapsed = clock.getElapsedTime()
+
+      frameCount++
+      fpsTimer += dt
+      if (fpsTimer >= 0.45) {
+        currentFps = Math.round(frameCount / fpsTimer)
+        frameCount = 0
+        fpsTimer = 0
+        onTelemetryUpdate?.({
+          fps: currentFps,
+          wx: (pointer.x * 4.2).toFixed(2),
+          wy: (pointer.y * 2.8).toFixed(2),
+          wz: (constellationGroup.rotation.y % (Math.PI * 2)).toFixed(2),
+        })
+      }
+
+      // Smooth Theme Uniform Interpolation
+      const tCfg = HUD_THEMES[stateRef.current.themeId] || HUD_THEMES.cyan
+      coreUniforms.uColorA.value.lerp(new THREE.Color(...tCfg.shaderA), 0.08)
+      coreUniforms.uColorB.value.lerp(new THREE.Color(...tCfg.shaderB), 0.08)
+      coreUniforms.uColorCore.value.lerp(new THREE.Color(...tCfg.shaderCore), 0.08)
+      starUniforms.uColorA.value.copy(coreUniforms.uColorA.value)
+      starUniforms.uColorB.value.copy(coreUniforms.uColorB.value)
+      cageMat.color.lerp(new THREE.Color(tCfg.primary), 0.08)
+
+      // Pulse Decay
+      stateRef.current.pulseStrength *= 0.93
+      if (stateRef.current.pulseStrength < 0.005) stateRef.current.pulseStrength = 0
+
+      coreUniforms.uTime.value = elapsed
+      coreUniforms.uPulse.value = stateRef.current.pulseStrength
+      starUniforms.uTime.value = elapsed
+      starUniforms.uPulse.value = stateRef.current.pulseStrength
+
+      // Excite core when hovering a node or interactive mode
+      const targetExcite = lastHoveredId ? 1.0 : stateRef.current.interactiveMode ? 0.45 : 0.1
+      coreUniforms.uExcite.value = THREE.MathUtils.lerp(coreUniforms.uExcite.value, targetExcite, 0.08)
+
+      // Section-aware Camera Choreography
+      let targetCamX = pointer.x * 0.45
+      let targetCamY = pointer.y * 0.3 + 0.15
+      let targetCamZ = 10.2
+      let targetGroupX = 0
+      let targetGroupY = 0
+
+      switch (stateRef.current.activeSection) {
+        case 'core':
+          targetGroupX = 2.65
+          targetCamZ = 9.6
+          break
+        case 'constellation':
+          targetGroupX = 0
+          targetCamZ = 8.4
+          break
+        case 'deployments':
+          targetGroupX = -2.3
+          targetCamZ = 10.8
+          break
+        case 'architecture':
+          targetGroupX = 2.2
+          targetCamZ = 11.2
+          break
+        case 'uplink':
+          targetGroupX = 0
+          targetCamZ = 9.8
+          break
+        default:
+          break
+      }
+
+      // On narrow viewports keep constellation centered
+      if ((container.clientWidth || window.innerWidth) < 1024) {
+        targetGroupX = 0
+      }
+
+      camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.05)
+      camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, 0.05)
+      camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.05)
+      camera.lookAt(0, 0, 0)
+
+      constellationGroup.position.x = THREE.MathUtils.lerp(constellationGroup.position.x, targetGroupX, 0.045)
+      constellationGroup.position.y = THREE.MathUtils.lerp(constellationGroup.position.y, targetGroupY, 0.045)
+
+      // Inertial rotation + gentle auto precession
+      if (!isDragging) {
+        manualRotY += 0.0022 + rotVelY
+        manualRotX = THREE.MathUtils.clamp(manualRotX + rotVelX, -0.95, 0.95)
+        rotVelX *= 0.92
+        rotVelY *= 0.92
+      }
+      constellationGroup.rotation.y = THREE.MathUtils.lerp(constellationGroup.rotation.y, manualRotY, 0.12)
+      constellationGroup.rotation.x = THREE.MathUtils.lerp(constellationGroup.rotation.x, manualRotX, 0.12)
+
+      cageMesh.rotation.y = -elapsed * 0.18
+      cageMesh.rotation.z = elapsed * 0.11
+
+      rings.forEach((r, idx) => {
+        r.mesh.rotation.z += r.speed * dt
+        r.mat.color.lerp(new THREE.Color(idx % 2 === 0 ? tCfg.primary : tCfg.secondary), 0.08)
+      })
+
+      starPoints.rotation.y = elapsed * 0.02
+
+      // Raycast 3D nodes
+      raycaster.setFromCamera(pointer, camera)
+      const intersects = raycaster.intersectObjects(nodePickables, false)
+      const hitId = intersects.length > 0 ? intersects[0].object.userData.nodeId : null
+
+      if (hitId !== lastHoveredId) {
+        lastHoveredId = hitId
+        if (hitId) {
+          audioEngine.playHover()
+        }
+        onHoverNode?.(hitId)
+        document.body.style.cursor = hitId ? 'pointer' : 'auto'
+      }
+
+      // Animate nodes & filter state
+      const activeCluster = stateRef.current.activeCluster
+      const selectedId = stateRef.current.selectedNodeId
+
+      nodeMap.forEach((entry, id) => {
+        const matchesCluster = activeCluster === 'ALL' || entry.data.cluster === activeCluster
+        const isHot = id === hitId || id === selectedId
+        const targetScale = isHot ? 1.85 : matchesCluster ? (entry.data.cluster === 'PROJECTS' ? 1.35 : 1.0) : 0.45
+        const targetOpacity = isHot ? 1.0 : matchesCluster ? 0.9 : 0.18
+
+        entry.mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.12)
+        entry.mat.opacity = THREE.MathUtils.lerp(entry.mat.opacity, targetOpacity, 0.12)
+        entry.mat.color.lerp(
+          new THREE.Color(isHot ? '#ffffff' : entry.data.cluster === 'PROJECTS' ? tCfg.accent : tCfg.primary),
+          0.12
+        )
+
+        entry.halo.lookAt(camera.position)
+        const haloScale = isHot ? 1.9 + Math.sin(elapsed * 6) * 0.18 : matchesCluster ? 1.0 : 0.4
+        entry.halo.scale.setScalar(haloScale)
+        entry.haloMat.opacity = isHot ? 0.9 : matchesCluster ? 0.35 : 0.06
+        entry.haloMat.color.lerp(new THREE.Color(tCfg.secondary), 0.12)
+
+        // Subtle harmonic float around base anchor
+        entry.group.position.y = entry.basePos.y + Math.sin(elapsed * 1.4 + entry.basePos.x) * 0.09
+      })
+
+      // Update synaptic edges
+      edgeObjects.forEach((edge, i) => {
+        const connectedToHot =
+          (hitId && (edge.aId === hitId || edge.bId === hitId)) ||
+          (selectedId && (edge.aId === selectedId || edge.bId === selectedId))
+        const pulseWave = 0.12 + 0.08 * Math.sin(elapsed * 2.2 + i * 0.7)
+        const targetOp = connectedToHot ? 0.85 : activeCluster === 'ALL' ? pulseWave : 0.08
+        edge.mat.opacity = THREE.MathUtils.lerp(edge.mat.opacity, targetOp, 0.12)
+        edge.mat.color.lerp(new THREE.Color(connectedToHot ? tCfg.accent : tCfg.primary), 0.1)
+      })
+
+      // Project active/hovered node to 2D screen coords for HUD targeting reticle
+      const focusId = hitId || selectedId
+      if (focusId && nodeMap.has(focusId)) {
+        const targetEntry = nodeMap.get(focusId)
+        targetEntry.group.getWorldPosition(tempVec)
+        tempVec.project(camera)
+        const w = container.clientWidth || window.innerWidth
+        const h = container.clientHeight || window.innerHeight
+        const sx = (tempVec.x * 0.5 + 0.5) * w
+        const sy = (-(tempVec.y * 0.5) + 0.5) * h
+        onReticleUpdate?.({
+          id: focusId,
+          label: targetEntry.data.label,
+          metric: targetEntry.data.metric,
+          x: sx,
+          y: sy,
+          visible: tempVec.z < 1,
+          isSelected: focusId === selectedId,
+        })
+      } else {
+        onReticleUpdate?.(null)
+      }
+
+      renderer.render(scene, camera)
+    }
+
+    animate()
+
+    return () => {
+      cancelAnimationFrame(animId)
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('resize', onResize)
+      document.body.style.cursor = 'auto'
+      coreGeo.dispose()
+      coreMat.dispose()
+      cageGeo.dispose()
+      cageMat.dispose()
+      sphereGeo.dispose()
+      haloGeo.dispose()
+      starGeo.dispose()
+      starMat.dispose()
+      renderer.dispose()
+      if (renderer.domElement.parentNode === container) {
+        container.removeChild(renderer.domElement)
+      }
+    }
+  }, [])
+
+  return (
+    <div
+      ref={mountRef}
+      className="fixed inset-0 z-0 pointer-events-none print:hidden"
+      aria-hidden="true"
+    />
+  )
+}
