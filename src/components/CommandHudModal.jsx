@@ -90,9 +90,23 @@ export default function CommandHudModal({
 
     if (lower.startsWith('goto ')) {
       const sec = lower.replace('goto ', '').trim()
-      const valid = ['core', 'constellation', 'deployments', 'architecture', 'uplink']
-      if (valid.includes(sec)) {
-        onNavigate(sec)
+      const map = {
+        core: 'showcase',
+        showcase: 'showcase',
+        lab: 'lab',
+        demo: 'lab',
+        constellation: 'universe',
+        universe: 'universe',
+        deployments: 'archive',
+        projects: 'archive',
+        archive: 'archive',
+        architecture: 'archive',
+        systems: 'archive',
+        uplink: 'connect',
+        connect: 'connect',
+      }
+      if (map[sec]) {
+        onNavigate(map[sec])
         onClose()
         return
       }

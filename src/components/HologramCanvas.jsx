@@ -11,7 +11,6 @@ const CORE_VERTEX_SHADER = `
   varying vec3 vWorldPos;
   varying float vDisp;
 
-  // Lightweight 3D organic harmonic field for smooth GPU deformation
   float gyroid(vec3 p) {
     return dot(sin(p), cos(p.yzx));
   }
@@ -21,7 +20,7 @@ const CORE_VERTEX_SHADER = `
     float wave1 = gyroid(p * 1.9 + vec3(uTime * 0.65, -uTime * 0.45, uTime * 0.35));
     float wave2 = gyroid(p * 3.8 - vec3(uTime * 0.9, uTime * 0.7, -uTime * 0.5)) * 0.45;
     float ripple = sin(length(p.xy) * 6.0 - uTime * 7.5) * uPulse * 0.38;
-    float disp = (wave1 * 0.14 + wave2 * 0.08) * (1.0 + uExcite * 0.85) + ripple;
+    float disp = (wave1 * 0.14 + wave2 * 0.08) * (1.0 + uExcite * 0.95) + ripple;
 
     vec3 displaced = position + normal * disp;
     vDisp = disp;
@@ -45,9 +44,8 @@ const CORE_FRAGMENT_SHADER = `
 
   void main() {
     vec3 viewDir = normalize(cameraPosition - vWorldPos);
-    float fresnel = pow(1.0 - max(dot(normalize(vNormal), viewDir), 0.0), 2.35);
+    float fresnel = pow(1.0 - max(dot(normalize(vNormal), viewDir), 0.0), 2.3);
 
-    // Holographic scanline bands across the neural core
     float scan = sin(vWorldPos.y * 22.0 - uTime * 4.2) * 0.5 + 0.5;
     float fineScan = sin(vWorldPos.y * 65.0 + uTime * 9.0) * 0.5 + 0.5;
     float energy = smoothstep(-0.18, 0.28, vDisp);
@@ -60,7 +58,7 @@ const CORE_FRAGMENT_SHADER = `
     col += uColorA * fineScan * 0.08;
     col += uColorCore * uPulse * 0.65;
 
-    float alpha = clamp(0.26 + fresnel * 0.72 + energy * 0.22 + uPulse * 0.25, 0.18, 0.96);
+    float alpha = clamp(0.28 + fresnel * 0.72 + energy * 0.22 + uPulse * 0.25, 0.18, 0.96);
     gl_FragColor = vec4(col, alpha);
   }
 `
@@ -79,7 +77,7 @@ const STAR_VERTEX_SHADER = `
     pos *= (1.0 + uPulse * 0.08);
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
-    gl_PointSize = aScale * (180.0 / -mvPosition.z);
+    gl_PointSize = aScale * (185.0 / -mvPosition.z);
     vAlpha = 0.35 + 0.55 * (sin(uTime * 1.8 + aPhase) * 0.5 + 0.5);
     gl_Position = projectionMatrix * mvPosition;
   }
@@ -101,34 +99,34 @@ const STAR_FRAGMENT_SHADER = `
 
 export default function HologramCanvas({
   themeId = 'cyan',
-  activeSection = 'core',
+  activeStage = 'showcase',
   activeCluster = 'ALL',
   selectedNodeId = null,
   pulseTrigger = 0,
-  interactiveMode = false,
+  activityActive = false,
   onSelectNode,
   onHoverNode,
   onTelemetryUpdate,
   onReticleUpdate,
+  onFloatingLabelsUpdate,
 }) {
   const mountRef = useRef(null)
   const stateRef = useRef({
     themeId,
-    activeSection,
+    activeStage,
     activeCluster,
     selectedNodeId,
-    interactiveMode,
+    activityActive,
     pulseStrength: 0,
   })
 
-  // Keep reactive props synchronized inside animation loop without recreating WebGL context
   useEffect(() => {
     stateRef.current.themeId = themeId
-    stateRef.current.activeSection = activeSection
+    stateRef.current.activeStage = activeStage
     stateRef.current.activeCluster = activeCluster
     stateRef.current.selectedNodeId = selectedNodeId
-    stateRef.current.interactiveMode = interactiveMode
-  }, [themeId, activeSection, activeCluster, selectedNodeId, interactiveMode])
+    stateRef.current.activityActive = activityActive
+  }, [themeId, activeStage, activeCluster, selectedNodeId, activityActive])
 
   useEffect(() => {
     if (pulseTrigger > 0) {
@@ -159,14 +157,13 @@ export default function HologramCanvas({
     container.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
-    scene.fog = new THREE.FogExp2(0x030712, 0.032)
+    scene.fog = new THREE.FogExp2(0x030712, 0.03)
 
     const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 120)
     camera.position.set(0, 0.3, 10.2)
 
     const initialTheme = HUD_THEMES[stateRef.current.themeId] || HUD_THEMES.cyan
 
-    // Root Constellation Group (rotates via drag + idle precession)
     const constellationGroup = new THREE.Group()
     scene.add(constellationGroup)
 
@@ -192,19 +189,19 @@ export default function HologramCanvas({
     const coreMesh = new THREE.Mesh(coreGeo, coreMat)
     constellationGroup.add(coreMesh)
 
-    // 2. Outer Geodesic Wireframe Cage
+    // 2. Geodesic Wireframe Cage
     const cageGeo = new THREE.IcosahedronGeometry(1.92, 2)
     const cageMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color(initialTheme.primary),
       wireframe: true,
       transparent: true,
-      opacity: 0.16,
+      opacity: 0.17,
       blending: THREE.AdditiveBlending,
     })
     const cageMesh = new THREE.Mesh(cageGeo, cageMat)
     constellationGroup.add(cageMesh)
 
-    // 3. Gyroscopic Orbital Rings
+    // 3. Gyroscopic Rings
     const rings = []
     const ringConfigs = [
       { radius: 2.55, tube: 0.012, tiltX: Math.PI * 0.38, tiltY: 0.25, speed: 0.22 },
@@ -225,7 +222,7 @@ export default function HologramCanvas({
       rings.push({ mesh: rMesh, mat: rMat, speed: cfg.speed })
     })
 
-    // 4. Interactive Skill & Project Constellation Nodes
+    // 4. Interactive Constellation Nodes
     const nodeMap = new Map()
     const nodePickables = []
     const sphereGeo = new THREE.OctahedronGeometry(0.16, 2)
@@ -242,7 +239,7 @@ export default function HologramCanvas({
         opacity: 0.92,
       })
       const mesh = new THREE.Mesh(sphereGeo, mat)
-      if (isProject) mesh.scale.setScalar(1.35)
+      if (isProject) mesh.scale.setScalar(1.38)
       mesh.userData = { nodeId: node.id }
 
       const haloMat = new THREE.MeshBasicMaterial({
@@ -289,7 +286,6 @@ export default function HologramCanvas({
       edgeObjects.push({ aId, bId, line, mat })
     })
 
-    // Radial spokes from core to project nodes
     CONSTELLATION_NODES.filter((n) => n.cluster === 'PROJECTS').forEach((n) => {
       const geo = new THREE.BufferGeometry().setFromPoints([
         new THREE.Vector3(0, 0, 0),
@@ -379,6 +375,9 @@ export default function HologramCanvas({
     }
 
     const onPointerDown = (e) => {
+      // Only start dragging when pressing on open stage or canvas, not inside input/buttons
+      const tag = e.target?.tagName
+      if (['INPUT', 'TEXTAREA', 'BUTTON', 'A', 'SELECT', 'LABEL'].includes(tag)) return
       isDragging = true
       dragMoved = false
       prevX = e.clientX
@@ -406,13 +405,15 @@ export default function HologramCanvas({
     }
     window.addEventListener('resize', onResize)
 
-    // Animation Loop
     const clock = new THREE.Clock()
     let animId = 0
     let frameCount = 0
     let fpsTimer = 0
     let currentFps = 60
     const tempVec = new THREE.Vector3()
+    const lookAtCurrent = new THREE.Vector3(0, 0, 0)
+    const lookAtTarget = new THREE.Vector3(0, 0, 0)
+    const nodeWorldVec = new THREE.Vector3()
 
     const animate = () => {
       animId = requestAnimationFrame(animate)
@@ -433,7 +434,6 @@ export default function HologramCanvas({
         })
       }
 
-      // Smooth Theme Uniform Interpolation
       const tCfg = HUD_THEMES[stateRef.current.themeId] || HUD_THEMES.cyan
       coreUniforms.uColorA.value.lerp(new THREE.Color(...tCfg.shaderA), 0.08)
       coreUniforms.uColorB.value.lerp(new THREE.Color(...tCfg.shaderB), 0.08)
@@ -442,7 +442,6 @@ export default function HologramCanvas({
       starUniforms.uColorB.value.copy(coreUniforms.uColorB.value)
       cageMat.color.lerp(new THREE.Color(tCfg.primary), 0.08)
 
-      // Pulse Decay
       stateRef.current.pulseStrength *= 0.93
       if (stateRef.current.pulseStrength < 0.005) stateRef.current.pulseStrength = 0
 
@@ -451,58 +450,71 @@ export default function HologramCanvas({
       starUniforms.uTime.value = elapsed
       starUniforms.uPulse.value = stateRef.current.pulseStrength
 
-      // Excite core when hovering a node or interactive mode
-      const targetExcite = lastHoveredId ? 1.0 : stateRef.current.interactiveMode ? 0.45 : 0.1
+      const targetExcite = stateRef.current.activityActive
+        ? 0.95
+        : lastHoveredId
+          ? 0.85
+          : stateRef.current.activeStage === 'universe'
+            ? 0.45
+            : 0.14
       coreUniforms.uExcite.value = THREE.MathUtils.lerp(coreUniforms.uExcite.value, targetExcite, 0.08)
 
-      // Section-aware Camera Choreography
+      // Stage-based 3D Camera Choreography
       let targetCamX = pointer.x * 0.45
-      let targetCamY = pointer.y * 0.3 + 0.15
+      let targetCamY = pointer.y * 0.3 + 0.12
       let targetCamZ = 10.2
       let targetGroupX = 0
       let targetGroupY = 0
 
-      switch (stateRef.current.activeSection) {
-        case 'core':
+      switch (stateRef.current.activeStage) {
+        case 'showcase':
           targetGroupX = 2.65
-          targetCamZ = 9.6
+          targetCamZ = 9.4
           break
-        case 'constellation':
+        case 'lab':
           targetGroupX = 0
-          targetCamZ = 8.4
+          targetCamZ = 12.2
           break
-        case 'deployments':
-          targetGroupX = -2.3
+        case 'universe':
+          targetGroupX = 0
+          targetCamZ = stateRef.current.selectedNodeId ? 7.4 : 8.4
+          break
+        case 'dossier':
+          targetGroupX = -2.4
           targetCamZ = 10.8
           break
-        case 'architecture':
-          targetGroupX = 2.2
-          targetCamZ = 11.2
-          break
-        case 'uplink':
+        case 'connect':
           targetGroupX = 0
-          targetCamZ = 9.8
+          targetCamZ = 10.0
           break
         default:
           break
       }
 
-      // On narrow viewports keep constellation centered
       if ((container.clientWidth || window.innerWidth) < 1024) {
         targetGroupX = 0
       }
 
+      // Camera Fly-To locked node when in 3D Universe stage
+      const selectedId = stateRef.current.selectedNodeId
+      if (stateRef.current.activeStage === 'universe' && selectedId && nodeMap.has(selectedId)) {
+        nodeMap.get(selectedId).group.getWorldPosition(nodeWorldVec)
+        lookAtTarget.copy(nodeWorldVec).multiplyScalar(0.35)
+      } else {
+        lookAtTarget.set(0, 0, 0)
+      }
+      lookAtCurrent.lerp(lookAtTarget, 0.06)
+
       camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.05)
       camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, 0.05)
       camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.05)
-      camera.lookAt(0, 0, 0)
+      camera.lookAt(lookAtCurrent)
 
-      constellationGroup.position.x = THREE.MathUtils.lerp(constellationGroup.position.x, targetGroupX, 0.045)
-      constellationGroup.position.y = THREE.MathUtils.lerp(constellationGroup.position.y, targetGroupY, 0.045)
+      constellationGroup.position.x = THREE.MathUtils.lerp(constellationGroup.position.x, targetGroupX, 0.05)
+      constellationGroup.position.y = THREE.MathUtils.lerp(constellationGroup.position.y, targetGroupY, 0.05)
 
-      // Inertial rotation + gentle auto precession
       if (!isDragging) {
-        manualRotY += 0.0022 + rotVelY
+        manualRotY += (stateRef.current.activityActive ? 0.005 : 0.0022) + rotVelY
         manualRotX = THREE.MathUtils.clamp(manualRotX + rotVelX, -0.95, 0.95)
         rotVelX *= 0.92
         rotVelY *= 0.92
@@ -514,7 +526,7 @@ export default function HologramCanvas({
       cageMesh.rotation.z = elapsed * 0.11
 
       rings.forEach((r, idx) => {
-        r.mesh.rotation.z += r.speed * dt
+        r.mesh.rotation.z += r.speed * dt * (stateRef.current.activityActive ? 2.1 : 1.0)
         r.mat.color.lerp(new THREE.Color(idx % 2 === 0 ? tCfg.primary : tCfg.secondary), 0.08)
       })
 
@@ -527,22 +539,21 @@ export default function HologramCanvas({
 
       if (hitId !== lastHoveredId) {
         lastHoveredId = hitId
-        if (hitId) {
-          audioEngine.playHover()
-        }
+        if (hitId) audioEngine.playHover()
         onHoverNode?.(hitId)
         document.body.style.cursor = hitId ? 'pointer' : 'auto'
       }
 
-      // Animate nodes & filter state
       const activeCluster = stateRef.current.activeCluster
-      const selectedId = stateRef.current.selectedNodeId
+      const floatingProjectLabels = []
+      const w = container.clientWidth || window.innerWidth
+      const h = container.clientHeight || window.innerHeight
 
       nodeMap.forEach((entry, id) => {
         const matchesCluster = activeCluster === 'ALL' || entry.data.cluster === activeCluster
         const isHot = id === hitId || id === selectedId
-        const targetScale = isHot ? 1.85 : matchesCluster ? (entry.data.cluster === 'PROJECTS' ? 1.35 : 1.0) : 0.45
-        const targetOpacity = isHot ? 1.0 : matchesCluster ? 0.9 : 0.18
+        const targetScale = isHot ? 1.85 : matchesCluster ? (entry.data.cluster === 'PROJECTS' ? 1.4 : 1.0) : 0.45
+        const targetOpacity = isHot ? 1.0 : matchesCluster ? 0.92 : 0.16
 
         entry.mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.12)
         entry.mat.opacity = THREE.MathUtils.lerp(entry.mat.opacity, targetOpacity, 0.12)
@@ -557,11 +568,27 @@ export default function HologramCanvas({
         entry.haloMat.opacity = isHot ? 0.9 : matchesCluster ? 0.35 : 0.06
         entry.haloMat.color.lerp(new THREE.Color(tCfg.secondary), 0.12)
 
-        // Subtle harmonic float around base anchor
         entry.group.position.y = entry.basePos.y + Math.sin(elapsed * 1.4 + entry.basePos.x) * 0.09
+
+        // Project always-visible mini labels for PROJECTS nodes when inside 3D Universe
+        if (stateRef.current.activeStage === 'universe' && entry.data.cluster === 'PROJECTS' && matchesCluster) {
+          entry.group.getWorldPosition(tempVec)
+          tempVec.project(camera)
+          if (tempVec.z < 1) {
+            floatingProjectLabels.push({
+              id,
+              label: entry.data.label,
+              metric: entry.data.metric,
+              x: (tempVec.x * 0.5 + 0.5) * w,
+              y: (-(tempVec.y * 0.5) + 0.5) * h,
+              isSelected: id === selectedId,
+            })
+          }
+        }
       })
 
-      // Update synaptic edges
+      onFloatingLabelsUpdate?.(floatingProjectLabels)
+
       edgeObjects.forEach((edge, i) => {
         const connectedToHot =
           (hitId && (edge.aId === hitId || edge.bId === hitId)) ||
@@ -572,22 +599,18 @@ export default function HologramCanvas({
         edge.mat.color.lerp(new THREE.Color(connectedToHot ? tCfg.accent : tCfg.primary), 0.1)
       })
 
-      // Project active/hovered node to 2D screen coords for HUD targeting reticle
-      const focusId = hitId || selectedId
+      // Projected reticle on hovered node (or selected node in universe)
+      const focusId = hitId || (stateRef.current.activeStage === 'universe' ? selectedId : null)
       if (focusId && nodeMap.has(focusId)) {
         const targetEntry = nodeMap.get(focusId)
         targetEntry.group.getWorldPosition(tempVec)
         tempVec.project(camera)
-        const w = container.clientWidth || window.innerWidth
-        const h = container.clientHeight || window.innerHeight
-        const sx = (tempVec.x * 0.5 + 0.5) * w
-        const sy = (-(tempVec.y * 0.5) + 0.5) * h
         onReticleUpdate?.({
           id: focusId,
           label: targetEntry.data.label,
           metric: targetEntry.data.metric,
-          x: sx,
-          y: sy,
+          x: (tempVec.x * 0.5 + 0.5) * w,
+          y: (-(tempVec.y * 0.5) + 0.5) * h,
           visible: tempVec.z < 1,
           isSelected: focusId === selectedId,
         })

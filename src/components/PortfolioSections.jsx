@@ -6,7 +6,6 @@ import {
   Award,
   Check,
   CheckCircle2,
-  Compass,
   Copy,
   Cpu,
   ExternalLink,
@@ -17,6 +16,7 @@ import {
   Mail,
   Network,
   Orbit,
+  Play,
   Send,
   Shield,
   Terminal,
@@ -33,12 +33,13 @@ import {
 } from '../data/portfolioData'
 import { audioEngine } from '../audio/audioEngine'
 import ScrambleText from './ScrambleText'
+import HoloIdCard from './HoloIdCard'
 
 export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onOpenResume }) {
   return (
     <section
-      id="core"
-      className="min-h-screen flex items-center pt-20 pb-16 px-4 sm:px-6 relative z-20"
+      id="showcase"
+      className="min-h-screen flex items-center pt-24 lg:pt-20 pb-16 px-4 sm:px-6 relative z-20"
     >
       <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         {/* Left Dossier Column */}
@@ -84,12 +85,12 @@ export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onO
               onMouseEnter={() => audioEngine.playHover()}
               onClick={() => {
                 audioEngine.playLock()
-                onNavigate('constellation')
+                onNavigate('lab')
               }}
               className="flex items-center gap-2 px-4 py-2.5 rounded-sm font-mono-tech text-[11px] tracking-[0.15em] uppercase bg-[var(--hud-primary)] text-slate-950 font-bold hover:brightness-110 transition cursor-pointer hud-border-glow"
             >
-              <Orbit className="w-3.5 h-3.5" />
-              EXPLORE 3D CONSTELLATION
+              <Play className="w-3.5 h-3.5" />
+              LAUNCH LIVE DEMO LAB
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
 
@@ -98,12 +99,25 @@ export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onO
               onMouseEnter={() => audioEngine.playHover()}
               onClick={() => {
                 audioEngine.playClick()
-                onNavigate('deployments')
+                onNavigate('universe')
               }}
               className="flex items-center gap-2 px-4 py-2.5 rounded-sm font-mono-tech text-[11px] tracking-[0.15em] uppercase hud-panel border border-[var(--hud-primary)]/45 text-white hover:bg-[var(--hud-primary)]/15 transition cursor-pointer"
             >
+              <Orbit className="w-3.5 h-3.5 text-[var(--hud-primary)]" />
+              3D UNIVERSE
+            </button>
+
+            <button
+              type="button"
+              onMouseEnter={() => audioEngine.playHover()}
+              onClick={() => {
+                audioEngine.playClick()
+                onNavigate('archive')
+              }}
+              className="flex items-center gap-2 px-3.5 py-2.5 rounded-sm font-mono-tech text-[11px] tracking-[0.15em] uppercase border border-white/15 bg-black/40 text-slate-200 hover:border-white/35 transition cursor-pointer"
+            >
               <Layers className="w-3.5 h-3.5 text-[var(--hud-primary)]" />
-              VIEW PROJECTS
+              PROJECTS
             </button>
 
             <button
@@ -116,7 +130,7 @@ export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onO
               className="flex items-center gap-2 px-3.5 py-2.5 rounded-sm font-mono-tech text-[11px] tracking-[0.15em] uppercase border border-white/15 bg-black/40 text-slate-300 hover:text-white hover:border-white/35 transition cursor-pointer"
             >
               <Terminal className="w-3.5 h-3.5 text-[var(--hud-primary)]" />
-              ASK AETHER-AI
+              AI CMD
             </button>
 
             <button
@@ -128,7 +142,7 @@ export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onO
               className="flex items-center gap-2 px-3.5 py-2.5 rounded-sm font-mono-tech text-[11px] tracking-[0.15em] uppercase border border-[var(--hud-primary)]/35 bg-black/40 text-[var(--hud-primary)] hover:bg-[var(--hud-primary)]/15 transition cursor-pointer"
             >
               <FileText className="w-3.5 h-3.5" />
-              RESUME / PDF
+              CV
             </button>
           </div>
 
@@ -153,17 +167,12 @@ export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onO
           </div>
         </div>
 
-        {/* Right Column: Spatial Pointer Hint over the live 3D Neural Core */}
-        <div className="lg:col-span-5 hidden lg:flex flex-col items-end justify-end min-h-[340px] pointer-events-none">
-          <div className="hud-panel rounded-sm p-4 max-w-xs border border-[var(--hud-primary)]/30 pointer-events-auto">
-            <div className="flex items-center gap-2 font-mono-tech text-[11px] tracking-[0.18em] text-[var(--hud-primary)] mb-1.5">
-              <Compass className="w-4 h-4 animate-spin" style={{ animationDuration: '9s' }} />
-              LIVE HOLOGRAPHIC CORE
-            </div>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              The 3D neural field is live. Drag anywhere in open space to orbit the constellation, hover nodes for telemetry lock, or click any node to inspect capabilities.
-            </p>
-          </div>
+        {/* Right Column: 3D-Tilting Holographic Credential Pass */}
+        <div className="lg:col-span-5 flex flex-col items-center justify-center">
+          <HoloIdCard
+            onOpenResume={onOpenResume}
+            onLaunchLab={() => onNavigate('lab')}
+          />
         </div>
       </div>
     </section>
@@ -189,7 +198,7 @@ export function ConstellationHudSection({
         <div className="hud-panel hud-brackets rounded-sm p-5 max-w-xl pointer-events-auto">
           <div className="font-mono-tech text-[11px] tracking-[0.24em] text-[var(--hud-primary)] flex items-center gap-2 mb-1">
             <Network className="w-4 h-4" />
-            02 // INTERACTIVE 3D NEURAL GRAPH
+            03 // INTERACTIVE 3D UNIVERSE
           </div>
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-wider">
             SKILL &amp; SYSTEM CONSTELLATION
@@ -275,7 +284,7 @@ export function DeploymentsSection({ onInspectProject }) {
       <div className="max-w-7xl mx-auto">
         <div className="mb-10">
           <div className="font-mono-tech text-xs tracking-[0.24em] text-[var(--hud-primary)] mb-2">
-            03 // GITHUB REPOSITORIES &amp; BUILDS
+            04 // GITHUB REPOSITORIES &amp; LIVE SYSTEMS
           </div>
           <h2 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-wider">
             FEATURED PROJECTS
@@ -575,9 +584,9 @@ export function UplinkSection({ themeId, onChangeTheme }) {
   return (
     <section
       id="uplink"
-      className="py-24 pb-28 px-4 sm:px-6 relative z-20"
+      className="min-h-screen flex items-center pt-24 pb-24 px-4 sm:px-6 relative z-20"
     >
-      <div className="max-w-5xl mx-auto hud-panel-bright hud-brackets rounded-sm p-6 sm:p-10">
+      <div className="max-w-5xl mx-auto w-full hud-panel-bright hud-brackets rounded-sm p-6 sm:p-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Left Info & Channels */}
           <div className="lg:col-span-5 space-y-6">
