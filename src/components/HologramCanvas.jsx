@@ -1,5 +1,9 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { CONSTELLATION_NODES, CONSTELLATION_EDGES, HUD_THEMES } from '../data/portfolioData'
 import { audioEngine } from '../audio/audioEngine'
 
@@ -17,9 +21,9 @@ const CORE_VERTEX_SHADER = `
 
   void main() {
     vec3 p = position;
-    float wave1 = gyroid(p * 1.9 + vec3(uTime * 0.65, -uTime * 0.45, uTime * 0.35));
-    float wave2 = gyroid(p * 3.8 - vec3(uTime * 0.9, uTime * 0.7, -uTime * 0.5)) * 0.45;
-    float ripple = sin(length(p.xy) * 6.0 - uTime * 7.5) * uPulse * 0.38;
+    float wave1 = gyroid(p * 2.0 + vec3(uTime * 0.75, -uTime * 0.5, uTime * 0.35));
+    float wave2 = gyroid(p * 4.1 - vec3(uTime * 0.95, uTime * 0.7, -uTime * 0.5)) * 0.45;
+    float ripple = sin(length(p.xy) * 6.5 - uTime * 8.0) * uPulse * 0.42;
     float disp = (wave1 * 0.14 + wave2 * 0.08) * (1.0 + uExcite * 0.95) + ripple;
 
     vec3 displaced = position + normal * disp;
@@ -44,58 +48,122 @@ const CORE_FRAGMENT_SHADER = `
 
   void main() {
     vec3 viewDir = normalize(cameraPosition - vWorldPos);
-    float fresnel = pow(1.0 - max(dot(normalize(vNormal), viewDir), 0.0), 2.3);
+    float fresnel = pow(1.0 - max(dot(normalize(vNormal), viewDir), 0.0), 2.1);
 
-    float scan = sin(vWorldPos.y * 22.0 - uTime * 4.2) * 0.5 + 0.5;
-    float fineScan = sin(vWorldPos.y * 65.0 + uTime * 9.0) * 0.5 + 0.5;
+    float scan = sin(vWorldPos.y * 24.0 - uTime * 4.5) * 0.5 + 0.5;
+    float fineScan = sin(vWorldPos.y * 70.0 + uTime * 10.0) * 0.5 + 0.5;
     float energy = smoothstep(-0.18, 0.28, vDisp);
 
-    vec3 baseCol = mix(uColorB * 0.35, uColorA, energy);
-    vec3 rimCol = mix(uColorA, uColorCore, fresnel);
-    vec3 col = mix(baseCol, rimCol, fresnel * 0.85 + 0.15);
+    vec3 baseCol = mix(uColorB * 0.32, uColorA * 0.82, energy);
+    vec3 rimCol = mix(uColorA * 0.9, uColorCore * 1.0, fresnel);
+    vec3 col = mix(baseCol, rimCol, fresnel * 0.78 + 0.15);
 
-    col += uColorCore * pow(scan, 4.0) * 0.25;
-    col += uColorA * fineScan * 0.08;
-    col += uColorCore * uPulse * 0.65;
+    col += uColorCore * pow(scan, 4.0) * 0.2;
+    col += uColorA * fineScan * 0.06;
+    col += uColorCore * uPulse * 0.45;
 
-    float alpha = clamp(0.28 + fresnel * 0.72 + energy * 0.22 + uPulse * 0.25, 0.18, 0.96);
+    float alpha = clamp(0.18 + fresnel * 0.54 + energy * 0.16 + uPulse * 0.18, 0.12, 0.78);
     gl_FragColor = vec4(col, alpha);
   }
 `
 
-const STAR_VERTEX_SHADER = `
+const MORPH_VERTEX_SHADER = `
   attribute float aScale;
   attribute float aPhase;
   uniform float uTime;
   uniform float uPulse;
   varying float vAlpha;
+  varying float vPhase;
 
   void main() {
     vec3 pos = position;
-    pos.y += sin(uTime * 0.35 + aPhase) * 0.25;
-    pos.x += cos(uTime * 0.25 + aPhase * 1.3) * 0.2;
-    pos *= (1.0 + uPulse * 0.08);
+    pos.y += sin(uTime * 1.1 + aPhase) * 0.07;
+    pos.x += cos(uTime * 0.9 + aPhase * 1.2) * 0.06;
+    pos *= (1.0 + uPulse * 0.14);
 
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
-    gl_PointSize = aScale * (185.0 / -mvPosition.z);
-    vAlpha = 0.35 + 0.55 * (sin(uTime * 1.8 + aPhase) * 0.5 + 0.5);
+    gl_PointSize = aScale * (92.0 / -mvPosition.z);
+    vAlpha = 0.26 + 0.36 * (sin(uTime * 2.2 + aPhase) * 0.5 + 0.5);
+    vPhase = aPhase;
     gl_Position = projectionMatrix * mvPosition;
   }
 `
 
-const STAR_FRAGMENT_SHADER = `
+const MORPH_FRAGMENT_SHADER = `
   uniform vec3 uColorA;
   uniform vec3 uColorB;
   varying float vAlpha;
+  varying float vPhase;
 
   void main() {
     float dist = length(gl_PointCoord - vec2(0.5));
     if (dist > 0.5) discard;
-    float glow = pow(1.0 - dist * 2.0, 2.2);
-    vec3 col = mix(uColorB, uColorA, glow);
+    float glow = pow(1.0 - dist * 2.0, 2.4);
+    vec3 col = mix(uColorB * 0.8, uColorA * 0.95, fract(vPhase * 0.37));
     gl_FragColor = vec4(col, glow * vAlpha);
   }
 `
+
+function buildMorphTargets(count) {
+  const torusKnot = new Float32Array(count * 3)
+  const waveGrid = new Float32Array(count * 3)
+  const galaxy = new Float32Array(count * 3)
+  const helix = new Float32Array(count * 3)
+  const vortex = new Float32Array(count * 3)
+
+  const gridSide = Math.ceil(Math.sqrt(count))
+
+  for (let i = 0; i < count; i++) {
+    const t = (i / count) * Math.PI * 2 * 3
+    const spread = ((i % 13) - 6) * 0.055
+
+    // 1. Quantum Torus-Knot Reactor (Showcase)
+    const p = 2
+    const q = 3
+    const r = 2.9 + Math.cos(q * t) * 0.85
+    torusKnot[i * 3] = r * Math.cos(p * t) + spread
+    torusKnot[i * 3 + 1] = r * Math.sin(p * t) + spread
+    torusKnot[i * 3 + 2] = Math.sin(q * t) * 1.45 + spread
+
+    // 2. 3D Undulating Matrix Wave Grid (Live Lab)
+    const gx = (i % gridSide) / gridSide - 0.5
+    const gz = Math.floor(i / gridSide) / gridSide - 0.5
+    waveGrid[i * 3] = gx * 14.0
+    waveGrid[i * 3 + 1] = Math.sin(gx * 10.0) * Math.cos(gz * 10.0) * 0.9 - 1.9
+    waveGrid[i * 3 + 2] = gz * 10.0
+
+    // 3. Expanded Galactic Cloud (3D Universe)
+    const rad = 4.2 + (i % 29) * 0.25
+    const theta = i * 2.39996
+    const phi = Math.acos(1 - (2 * (i + 0.5)) / count)
+    galaxy[i * 3] = rad * Math.sin(phi) * Math.cos(theta)
+    galaxy[i * 3 + 1] = rad * Math.sin(phi) * Math.sin(theta) * 0.72
+    galaxy[i * 3 + 2] = rad * Math.cos(phi)
+
+    // 4. Dual-Helix Architectural Lattice (Projects & Log)
+    const strand = i % 2 === 0 ? 0 : Math.PI
+    const hy = ((i / count) - 0.5) * 8.5
+    const hAngle = hy * 1.55 + strand
+    helix[i * 3] = Math.cos(hAngle) * 2.7 + spread
+    helix[i * 3 + 1] = hy
+    helix[i * 3 + 2] = Math.sin(hAngle) * 2.7 + spread
+
+    // 5. Converging Portal Vortex (Connect)
+    const vr = 1.6 + (i / count) * 5.2
+    const va = (i / count) * Math.PI * 16
+    vortex[i * 3] = Math.cos(va) * vr
+    vortex[i * 3 + 1] = Math.sin(va) * vr * 0.7
+    vortex[i * 3 + 2] = ((i / count) - 0.5) * -6.5
+  }
+
+  return {
+    showcase: torusKnot,
+    lab: waveGrid,
+    universe: galaxy,
+    archive: helix,
+    connect: vortex,
+  }
+}
 
 export default function HologramCanvas({
   themeId = 'cyan',
@@ -142,7 +210,6 @@ export default function HologramCanvas({
     try {
       renderer = new THREE.WebGLRenderer({
         antialias: true,
-        alpha: true,
         powerPreference: 'high-performance',
       })
     } catch {
@@ -153,14 +220,35 @@ export default function HologramCanvas({
     const height = container.clientHeight || window.innerHeight
     renderer.setSize(width, height)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
-    renderer.setClearColor(0x000000, 0)
+    renderer.setClearColor(0x02050d, 1)
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 0.92
     container.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
-    scene.fog = new THREE.FogExp2(0x030712, 0.03)
+    scene.background = new THREE.Color(0x02050d)
+    scene.fog = new THREE.FogExp2(0x02050d, 0.032)
 
-    const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 120)
+    const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 140)
     camera.position.set(0, 0.3, 10.2)
+
+    // Controlled HDR Bloom Post-Processing Pipeline
+    let composer = null
+    let bloomPass = null
+    try {
+      composer = new EffectComposer(renderer)
+      composer.addPass(new RenderPass(scene, camera))
+      bloomPass = new UnrealBloomPass(
+        new THREE.Vector2(width, height),
+        0.26,
+        0.34,
+        0.62
+      )
+      composer.addPass(bloomPass)
+      composer.addPass(new OutputPass())
+    } catch {
+      composer = null
+    }
 
     const initialTheme = HUD_THEMES[stateRef.current.themeId] || HUD_THEMES.cyan
 
@@ -177,7 +265,7 @@ export default function HologramCanvas({
       uColorCore: { value: new THREE.Color(...initialTheme.shaderCore) },
     }
 
-    const coreGeo = new THREE.IcosahedronGeometry(1.5, 5)
+    const coreGeo = new THREE.IcosahedronGeometry(1.45, 5)
     const coreMat = new THREE.ShaderMaterial({
       vertexShader: CORE_VERTEX_SHADER,
       fragmentShader: CORE_FRAGMENT_SHADER,
@@ -189,13 +277,24 @@ export default function HologramCanvas({
     const coreMesh = new THREE.Mesh(coreGeo, coreMat)
     constellationGroup.add(coreMesh)
 
-    // 2. Geodesic Wireframe Cage
-    const cageGeo = new THREE.IcosahedronGeometry(1.92, 2)
+    // 2. Geodesic Wireframe Cage + Inner Plasma Core
+    const innerGeo = new THREE.OctahedronGeometry(0.75, 2)
+    const innerMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(initialTheme.accent),
+      wireframe: true,
+      transparent: true,
+      opacity: 0.55,
+      blending: THREE.AdditiveBlending,
+    })
+    const innerMesh = new THREE.Mesh(innerGeo, innerMat)
+    constellationGroup.add(innerMesh)
+
+    const cageGeo = new THREE.IcosahedronGeometry(1.94, 2)
     const cageMat = new THREE.MeshBasicMaterial({
       color: new THREE.Color(initialTheme.primary),
       wireframe: true,
       transparent: true,
-      opacity: 0.17,
+      opacity: 0.22,
       blending: THREE.AdditiveBlending,
     })
     const cageMesh = new THREE.Mesh(cageGeo, cageMat)
@@ -204,16 +303,16 @@ export default function HologramCanvas({
     // 3. Gyroscopic Rings
     const rings = []
     const ringConfigs = [
-      { radius: 2.55, tube: 0.012, tiltX: Math.PI * 0.38, tiltY: 0.25, speed: 0.22 },
-      { radius: 3.15, tube: 0.01, tiltX: -Math.PI * 0.28, tiltY: -0.42, speed: -0.16 },
-      { radius: 3.85, tube: 0.008, tiltX: Math.PI * 0.48, tiltY: 0.65, speed: 0.11 },
+      { radius: 2.55, tube: 0.015, tiltX: Math.PI * 0.38, tiltY: 0.25, speed: 0.24 },
+      { radius: 3.15, tube: 0.012, tiltX: -Math.PI * 0.28, tiltY: -0.42, speed: -0.18 },
+      { radius: 3.9, tube: 0.01, tiltX: Math.PI * 0.48, tiltY: 0.65, speed: 0.13 },
     ]
     ringConfigs.forEach((cfg, idx) => {
       const rGeo = new THREE.TorusGeometry(cfg.radius, cfg.tube, 12, 120)
       const rMat = new THREE.MeshBasicMaterial({
         color: new THREE.Color(idx % 2 === 0 ? initialTheme.primary : initialTheme.secondary),
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.42,
         blending: THREE.AdditiveBlending,
       })
       const rMesh = new THREE.Mesh(rGeo, rMat)
@@ -226,7 +325,7 @@ export default function HologramCanvas({
     const nodeMap = new Map()
     const nodePickables = []
     const sphereGeo = new THREE.OctahedronGeometry(0.16, 2)
-    const haloGeo = new THREE.RingGeometry(0.24, 0.29, 28)
+    const haloGeo = new THREE.RingGeometry(0.24, 0.3, 28)
 
     CONSTELLATION_NODES.forEach((node) => {
       const group = new THREE.Group()
@@ -236,17 +335,17 @@ export default function HologramCanvas({
       const mat = new THREE.MeshBasicMaterial({
         color: new THREE.Color(isProject ? initialTheme.accent : initialTheme.primary),
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.96,
       })
       const mesh = new THREE.Mesh(sphereGeo, mat)
-      if (isProject) mesh.scale.setScalar(1.38)
+      if (isProject) mesh.scale.setScalar(1.42)
       mesh.userData = { nodeId: node.id }
 
       const haloMat = new THREE.MeshBasicMaterial({
         color: new THREE.Color(initialTheme.secondary),
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.55,
         blending: THREE.AdditiveBlending,
       })
       const halo = new THREE.Mesh(haloGeo, haloMat)
@@ -267,9 +366,10 @@ export default function HologramCanvas({
       })
     })
 
-    // 5. Synaptic Connection Filaments
+    // 5. Synaptic Connection Filaments + Traveling Energy Packets
     const edgeObjects = []
-    CONSTELLATION_EDGES.forEach(([aId, bId]) => {
+    const packetData = []
+    CONSTELLATION_EDGES.forEach(([aId, bId], idx) => {
       const a = nodeMap.get(aId)
       const b = nodeMap.get(bId)
       if (!a || !b) return
@@ -278,69 +378,90 @@ export default function HologramCanvas({
       const mat = new THREE.LineBasicMaterial({
         color: new THREE.Color(initialTheme.primary),
         transparent: true,
-        opacity: 0.22,
+        opacity: 0.28,
         blending: THREE.AdditiveBlending,
       })
       const line = new THREE.Line(geo, mat)
       constellationGroup.add(line)
       edgeObjects.push({ aId, bId, line, mat })
+      packetData.push({
+        start: a.basePos,
+        end: b.basePos,
+        speed: 0.35 + (idx % 5) * 0.1,
+        offset: idx * 0.17,
+      })
     })
 
-    CONSTELLATION_NODES.filter((n) => n.cluster === 'PROJECTS').forEach((n) => {
-      const geo = new THREE.BufferGeometry().setFromPoints([
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(...n.position),
-      ])
+    CONSTELLATION_NODES.filter((n) => n.cluster === 'PROJECTS').forEach((n, idx) => {
+      const start = new THREE.Vector3(0, 0, 0)
+      const end = new THREE.Vector3(...n.position)
+      const geo = new THREE.BufferGeometry().setFromPoints([start, end])
       const mat = new THREE.LineBasicMaterial({
         color: new THREE.Color(initialTheme.secondary),
         transparent: true,
-        opacity: 0.16,
+        opacity: 0.22,
         blending: THREE.AdditiveBlending,
       })
       const line = new THREE.Line(geo, mat)
       constellationGroup.add(line)
       edgeObjects.push({ aId: 'CORE', bId: n.id, line, mat })
+      packetData.push({
+        start,
+        end,
+        speed: 0.55 + idx * 0.08,
+        offset: idx * 0.23,
+      })
     })
 
-    // 6. Deep Space Quantum Starfield
-    const starCount = 1500
-    const starPositions = new Float32Array(starCount * 3)
-    const starScales = new Float32Array(starCount)
-    const starPhases = new Float32Array(starCount)
+    // Traveling Synaptic Pulse Particles
+    const packetPositions = new Float32Array(packetData.length * 3)
+    const packetGeo = new THREE.BufferGeometry()
+    packetGeo.setAttribute('position', new THREE.BufferAttribute(packetPositions, 3))
+    const packetMat = new THREE.PointsMaterial({
+      color: 0xffffff,
+      size: 0.14,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+    const packetPoints = new THREE.Points(packetGeo, packetMat)
+    constellationGroup.add(packetPoints)
 
-    for (let i = 0; i < starCount; i++) {
-      const radius = 8 + Math.random() * 28
-      const theta = Math.random() * Math.PI * 2
-      const phi = Math.acos(2 * Math.random() - 1)
-      starPositions[i * 3] = radius * Math.sin(phi) * Math.cos(theta)
-      starPositions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta)
-      starPositions[i * 3 + 2] = radius * Math.cos(phi)
-      starScales[i] = 0.6 + Math.random() * 2.2
-      starPhases[i] = Math.random() * Math.PI * 2
+    // 6. 2,200 Morphing 3D Formation Particles
+    const morphCount = 2200
+    const morphTargets = buildMorphTargets(morphCount)
+    const morphPositions = new Float32Array(morphTargets.showcase)
+    const morphScales = new Float32Array(morphCount)
+    const morphPhases = new Float32Array(morphCount)
+
+    for (let i = 0; i < morphCount; i++) {
+      morphScales[i] = 0.8 + (i % 5) * 0.45
+      morphPhases[i] = (i * 0.618) % (Math.PI * 2)
     }
 
-    const starGeo = new THREE.BufferGeometry()
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3))
-    starGeo.setAttribute('aScale', new THREE.BufferAttribute(starScales, 1))
-    starGeo.setAttribute('aPhase', new THREE.BufferAttribute(starPhases, 1))
+    const morphGeo = new THREE.BufferGeometry()
+    morphGeo.setAttribute('position', new THREE.BufferAttribute(morphPositions, 3))
+    morphGeo.setAttribute('aScale', new THREE.BufferAttribute(morphScales, 1))
+    morphGeo.setAttribute('aPhase', new THREE.BufferAttribute(morphPhases, 1))
 
-    const starUniforms = {
+    const morphUniforms = {
       uTime: { value: 0 },
       uPulse: { value: 0 },
       uColorA: { value: new THREE.Color(...initialTheme.shaderA) },
       uColorB: { value: new THREE.Color(...initialTheme.shaderB) },
     }
 
-    const starMat = new THREE.ShaderMaterial({
-      vertexShader: STAR_VERTEX_SHADER,
-      fragmentShader: STAR_FRAGMENT_SHADER,
-      uniforms: starUniforms,
+    const morphMat = new THREE.ShaderMaterial({
+      vertexShader: MORPH_VERTEX_SHADER,
+      fragmentShader: MORPH_FRAGMENT_SHADER,
+      uniforms: morphUniforms,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     })
-    const starPoints = new THREE.Points(starGeo, starMat)
-    scene.add(starPoints)
+    const morphCloud = new THREE.Points(morphGeo, morphMat)
+    scene.add(morphCloud)
 
     // Pointer, Raycaster & Orbit Inertia
     const raycaster = new THREE.Raycaster()
@@ -375,7 +496,6 @@ export default function HologramCanvas({
     }
 
     const onPointerDown = (e) => {
-      // Only start dragging when pressing on open stage or canvas, not inside input/buttons
       const tag = e.target?.tagName
       if (['INPUT', 'TEXTAREA', 'BUTTON', 'A', 'SELECT', 'LABEL'].includes(tag)) return
       isDragging = true
@@ -402,6 +522,8 @@ export default function HologramCanvas({
       camera.aspect = w / h
       camera.updateProjectionMatrix()
       renderer.setSize(w, h)
+      composer?.setSize(w, h)
+      bloomPass?.setSize(w, h)
     }
     window.addEventListener('resize', onResize)
 
@@ -438,26 +560,52 @@ export default function HologramCanvas({
       coreUniforms.uColorA.value.lerp(new THREE.Color(...tCfg.shaderA), 0.08)
       coreUniforms.uColorB.value.lerp(new THREE.Color(...tCfg.shaderB), 0.08)
       coreUniforms.uColorCore.value.lerp(new THREE.Color(...tCfg.shaderCore), 0.08)
-      starUniforms.uColorA.value.copy(coreUniforms.uColorA.value)
-      starUniforms.uColorB.value.copy(coreUniforms.uColorB.value)
+      morphUniforms.uColorA.value.copy(coreUniforms.uColorA.value)
+      morphUniforms.uColorB.value.copy(coreUniforms.uColorB.value)
       cageMat.color.lerp(new THREE.Color(tCfg.primary), 0.08)
+      innerMat.color.lerp(new THREE.Color(tCfg.accent), 0.08)
 
       stateRef.current.pulseStrength *= 0.93
       if (stateRef.current.pulseStrength < 0.005) stateRef.current.pulseStrength = 0
 
       coreUniforms.uTime.value = elapsed
       coreUniforms.uPulse.value = stateRef.current.pulseStrength
-      starUniforms.uTime.value = elapsed
-      starUniforms.uPulse.value = stateRef.current.pulseStrength
+      morphUniforms.uTime.value = elapsed
+      morphUniforms.uPulse.value = stateRef.current.pulseStrength
+
+      if (bloomPass) {
+        bloomPass.strength = 0.24 + stateRef.current.pulseStrength * 0.32 + (stateRef.current.activityActive ? 0.12 : 0)
+      }
 
       const targetExcite = stateRef.current.activityActive
-        ? 0.95
+        ? 1.0
         : lastHoveredId
           ? 0.85
           : stateRef.current.activeStage === 'universe'
             ? 0.45
-            : 0.14
+            : 0.16
       coreUniforms.uExcite.value = THREE.MathUtils.lerp(coreUniforms.uExcite.value, targetExcite, 0.08)
+
+      // Smoothly morph the 2,200 3D formation particles toward current stage geometry
+      const targetArr = morphTargets[stateRef.current.activeStage] || morphTargets.showcase
+      const posAttr = morphGeo.attributes.position
+      const arr = posAttr.array
+      for (let i = 0; i < arr.length; i++) {
+        arr[i] += (targetArr[i] - arr[i]) * 0.06
+      }
+      posAttr.needsUpdate = true
+      morphCloud.rotation.y = elapsed * (stateRef.current.activeStage === 'lab' ? 0.04 : 0.09)
+
+      // Update traveling synaptic light packets along constellation edges
+      const pArr = packetGeo.attributes.position.array
+      for (let i = 0; i < packetData.length; i++) {
+        const pd = packetData[i]
+        const frac = (elapsed * pd.speed + pd.offset) % 1
+        pArr[i * 3] = THREE.MathUtils.lerp(pd.start.x, pd.end.x, frac)
+        pArr[i * 3 + 1] = THREE.MathUtils.lerp(pd.start.y, pd.end.y, frac)
+        pArr[i * 3 + 2] = THREE.MathUtils.lerp(pd.start.z, pd.end.z, frac)
+      }
+      packetGeo.attributes.position.needsUpdate = true
 
       // Stage-based 3D Camera Choreography
       let targetCamX = pointer.x * 0.45
@@ -473,13 +621,14 @@ export default function HologramCanvas({
           break
         case 'lab':
           targetGroupX = 0
-          targetCamZ = 12.2
+          targetCamZ = 14.5
+          targetGroupY = -0.35
           break
         case 'universe':
           targetGroupX = 0
-          targetCamZ = stateRef.current.selectedNodeId ? 7.4 : 8.4
+          targetCamZ = stateRef.current.selectedNodeId ? 7.3 : 8.4
           break
-        case 'dossier':
+        case 'archive':
           targetGroupX = -2.4
           targetCamZ = 10.8
           break
@@ -495,7 +644,6 @@ export default function HologramCanvas({
         targetGroupX = 0
       }
 
-      // Camera Fly-To locked node when in 3D Universe stage
       const selectedId = stateRef.current.selectedNodeId
       if (stateRef.current.activeStage === 'universe' && selectedId && nodeMap.has(selectedId)) {
         nodeMap.get(selectedId).group.getWorldPosition(nodeWorldVec)
@@ -514,7 +662,7 @@ export default function HologramCanvas({
       constellationGroup.position.y = THREE.MathUtils.lerp(constellationGroup.position.y, targetGroupY, 0.05)
 
       if (!isDragging) {
-        manualRotY += (stateRef.current.activityActive ? 0.005 : 0.0022) + rotVelY
+        manualRotY += (stateRef.current.activityActive ? 0.0055 : 0.0022) + rotVelY
         manualRotX = THREE.MathUtils.clamp(manualRotX + rotVelX, -0.95, 0.95)
         rotVelX *= 0.92
         rotVelY *= 0.92
@@ -522,17 +670,16 @@ export default function HologramCanvas({
       constellationGroup.rotation.y = THREE.MathUtils.lerp(constellationGroup.rotation.y, manualRotY, 0.12)
       constellationGroup.rotation.x = THREE.MathUtils.lerp(constellationGroup.rotation.x, manualRotX, 0.12)
 
-      cageMesh.rotation.y = -elapsed * 0.18
-      cageMesh.rotation.z = elapsed * 0.11
+      cageMesh.rotation.y = -elapsed * 0.2
+      cageMesh.rotation.z = elapsed * 0.12
+      innerMesh.rotation.x = elapsed * 0.5
+      innerMesh.rotation.y = elapsed * 0.35
 
       rings.forEach((r, idx) => {
-        r.mesh.rotation.z += r.speed * dt * (stateRef.current.activityActive ? 2.1 : 1.0)
+        r.mesh.rotation.z += r.speed * dt * (stateRef.current.activityActive ? 2.2 : 1.0)
         r.mat.color.lerp(new THREE.Color(idx % 2 === 0 ? tCfg.primary : tCfg.secondary), 0.08)
       })
 
-      starPoints.rotation.y = elapsed * 0.02
-
-      // Raycast 3D nodes
       raycaster.setFromCamera(pointer, camera)
       const intersects = raycaster.intersectObjects(nodePickables, false)
       const hitId = intersects.length > 0 ? intersects[0].object.userData.nodeId : null
@@ -552,8 +699,8 @@ export default function HologramCanvas({
       nodeMap.forEach((entry, id) => {
         const matchesCluster = activeCluster === 'ALL' || entry.data.cluster === activeCluster
         const isHot = id === hitId || id === selectedId
-        const targetScale = isHot ? 1.85 : matchesCluster ? (entry.data.cluster === 'PROJECTS' ? 1.4 : 1.0) : 0.45
-        const targetOpacity = isHot ? 1.0 : matchesCluster ? 0.92 : 0.16
+        const targetScale = isHot ? 1.85 : matchesCluster ? (entry.data.cluster === 'PROJECTS' ? 1.42 : 1.0) : 0.45
+        const targetOpacity = isHot ? 1.0 : matchesCluster ? 0.95 : 0.16
 
         entry.mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.12)
         entry.mat.opacity = THREE.MathUtils.lerp(entry.mat.opacity, targetOpacity, 0.12)
@@ -565,12 +712,11 @@ export default function HologramCanvas({
         entry.halo.lookAt(camera.position)
         const haloScale = isHot ? 1.9 + Math.sin(elapsed * 6) * 0.18 : matchesCluster ? 1.0 : 0.4
         entry.halo.scale.setScalar(haloScale)
-        entry.haloMat.opacity = isHot ? 0.9 : matchesCluster ? 0.35 : 0.06
+        entry.haloMat.opacity = isHot ? 0.92 : matchesCluster ? 0.42 : 0.06
         entry.haloMat.color.lerp(new THREE.Color(tCfg.secondary), 0.12)
 
         entry.group.position.y = entry.basePos.y + Math.sin(elapsed * 1.4 + entry.basePos.x) * 0.09
 
-        // Project always-visible mini labels for PROJECTS nodes when inside 3D Universe
         if (stateRef.current.activeStage === 'universe' && entry.data.cluster === 'PROJECTS' && matchesCluster) {
           entry.group.getWorldPosition(tempVec)
           tempVec.project(camera)
@@ -593,13 +739,12 @@ export default function HologramCanvas({
         const connectedToHot =
           (hitId && (edge.aId === hitId || edge.bId === hitId)) ||
           (selectedId && (edge.aId === selectedId || edge.bId === selectedId))
-        const pulseWave = 0.12 + 0.08 * Math.sin(elapsed * 2.2 + i * 0.7)
-        const targetOp = connectedToHot ? 0.85 : activeCluster === 'ALL' ? pulseWave : 0.08
+        const pulseWave = 0.16 + 0.1 * Math.sin(elapsed * 2.2 + i * 0.7)
+        const targetOp = connectedToHot ? 0.9 : activeCluster === 'ALL' ? pulseWave : 0.08
         edge.mat.opacity = THREE.MathUtils.lerp(edge.mat.opacity, targetOp, 0.12)
         edge.mat.color.lerp(new THREE.Color(connectedToHot ? tCfg.accent : tCfg.primary), 0.1)
       })
 
-      // Projected reticle on hovered node (or selected node in universe)
       const focusId = hitId || (stateRef.current.activeStage === 'universe' ? selectedId : null)
       if (focusId && nodeMap.has(focusId)) {
         const targetEntry = nodeMap.get(focusId)
@@ -618,7 +763,11 @@ export default function HologramCanvas({
         onReticleUpdate?.(null)
       }
 
-      renderer.render(scene, camera)
+      if (composer) {
+        composer.render()
+      } else {
+        renderer.render(scene, camera)
+      }
     }
 
     animate()
@@ -632,12 +781,17 @@ export default function HologramCanvas({
       document.body.style.cursor = 'auto'
       coreGeo.dispose()
       coreMat.dispose()
+      innerGeo.dispose()
+      innerMat.dispose()
       cageGeo.dispose()
       cageMat.dispose()
       sphereGeo.dispose()
       haloGeo.dispose()
-      starGeo.dispose()
-      starMat.dispose()
+      packetGeo.dispose()
+      packetMat.dispose()
+      morphGeo.dispose()
+      morphMat.dispose()
+      composer?.dispose()
       renderer.dispose()
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement)

@@ -34,52 +34,48 @@ import {
 import { audioEngine } from '../audio/audioEngine'
 import ScrambleText from './ScrambleText'
 import HoloIdCard from './HoloIdCard'
+import SignalOscilloscope from './SignalOscilloscope'
 
 export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onOpenResume }) {
   return (
     <section
       id="showcase"
-      className="min-h-screen flex items-center pt-24 lg:pt-20 pb-16 px-4 sm:px-6 relative z-20"
+      className="min-h-screen flex items-center pt-24 lg:pt-20 pb-16 px-4 sm:px-6 relative z-20 animate-stage-enter"
     >
       <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        {/* Left Dossier Column */}
+        {/* Left Flagship Dossier Column */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="inline-flex items-center gap-2.5 px-3 py-1 rounded-sm hud-panel border border-[var(--hud-primary)]/40 font-mono-tech text-[11px] tracking-[0.2em] text-[var(--hud-primary)]">
+          <div className="inline-flex items-center gap-2.5 px-3 py-1 hud-chamfer-sm hud-panel border border-[var(--hud-primary)]/45 font-mono-tech text-[11px] tracking-[0.2em] text-[var(--hud-primary)]">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
             <span>{PROFILE.availability}</span>
           </div>
 
           <div>
-            <div className="font-mono-tech text-xs tracking-[0.26em] text-slate-400 mb-1.5">
+            <div className="font-mono-tech text-[11px] tracking-[0.26em] text-slate-400 mb-1">
               {PROFILE.clearance} // {PROFILE.location}
             </div>
-            <h1 className="font-display text-4xl sm:text-5xl xl:text-6xl font-black tracking-tight text-white leading-[1.04] hud-text-glow">
-              <ScrambleText text={PROFILE.name} />
+            <h1 className="font-display text-4xl sm:text-5xl xl:text-6xl font-black tracking-tight leading-[1.02]">
+              <span className="text-stroke-hud block sm:inline sm:mr-3">HIRPARA</span>
+              <span className="text-white hud-text-glow">
+                <ScrambleText text="HARSH" />
+              </span>
             </h1>
-            <p className="font-display text-sm sm:text-base xl:text-lg tracking-[0.18em] text-[var(--hud-primary)] mt-2">
+            <p className="font-display text-xs sm:text-sm xl:text-base tracking-[0.22em] text-[var(--hud-primary)] mt-2">
               {PROFILE.role}
             </p>
           </div>
 
-          <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
+          <p className="text-sm text-slate-300 max-w-xl leading-relaxed">
             {PROFILE.tagline}
           </p>
 
-          {/* Core Directives */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-            {PROFILE.coreDirectives.map((dir) => (
-              <div
-                key={dir}
-                className="hud-panel px-3 py-2 rounded-sm flex items-center gap-2.5 text-xs text-slate-200 border border-white/10"
-              >
-                <Cpu className="w-3.5 h-3.5 text-[var(--hud-primary)] shrink-0" />
-                <span>{dir}</span>
-              </div>
-            ))}
+          {/* Live 60fps Neural Signal Oscilloscope */}
+          <div className="max-w-xl">
+            <SignalOscilloscope height={42} label="AI TELEMETRY // SIGNAL OSCILLOSCOPE" />
           </div>
 
-          {/* Primary CTAs */}
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          {/* Primary Interactive Actions */}
+          <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
             <button
               type="button"
               onMouseEnter={() => audioEngine.playHover()}
@@ -87,7 +83,7 @@ export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onO
                 audioEngine.playLock()
                 onNavigate('lab')
               }}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-sm font-mono-tech text-[11px] tracking-[0.15em] uppercase bg-[var(--hud-primary)] text-slate-950 font-bold hover:brightness-110 transition cursor-pointer hud-border-glow"
+              className="flex items-center gap-2 px-5 py-2.5 hud-btn-cut font-mono-tech text-[11px] tracking-[0.15em] uppercase bg-[var(--hud-primary)] text-slate-950 font-bold hover:brightness-110 transition cursor-pointer hud-border-glow"
             >
               <Play className="w-3.5 h-3.5" />
               LAUNCH LIVE DEMO LAB
@@ -101,7 +97,7 @@ export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onO
                 audioEngine.playClick()
                 onNavigate('universe')
               }}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-sm font-mono-tech text-[11px] tracking-[0.15em] uppercase hud-panel border border-[var(--hud-primary)]/45 text-white hover:bg-[var(--hud-primary)]/15 transition cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2.5 hud-btn-cut font-mono-tech text-[11px] tracking-[0.15em] uppercase hud-panel border border-[var(--hud-primary)]/45 text-white hover:bg-[var(--hud-primary)]/15 transition cursor-pointer"
             >
               <Orbit className="w-3.5 h-3.5 text-[var(--hud-primary)]" />
               3D UNIVERSE
@@ -114,7 +110,7 @@ export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onO
                 audioEngine.playClick()
                 onNavigate('archive')
               }}
-              className="flex items-center gap-2 px-3.5 py-2.5 rounded-sm font-mono-tech text-[11px] tracking-[0.15em] uppercase border border-white/15 bg-black/40 text-slate-200 hover:border-white/35 transition cursor-pointer"
+              className="flex items-center gap-2 px-3.5 py-2.5 hud-btn-cut font-mono-tech text-[11px] tracking-[0.15em] uppercase border border-white/15 bg-black/45 text-slate-200 hover:border-white/35 transition cursor-pointer"
             >
               <Layers className="w-3.5 h-3.5 text-[var(--hud-primary)]" />
               PROJECTS
@@ -127,7 +123,7 @@ export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onO
                 onTriggerPulse()
                 onOpenCommand()
               }}
-              className="flex items-center gap-2 px-3.5 py-2.5 rounded-sm font-mono-tech text-[11px] tracking-[0.15em] uppercase border border-white/15 bg-black/40 text-slate-300 hover:text-white hover:border-white/35 transition cursor-pointer"
+              className="flex items-center gap-2 px-3.5 py-2.5 hud-btn-cut font-mono-tech text-[11px] tracking-[0.15em] uppercase border border-white/15 bg-black/45 text-slate-300 hover:text-white hover:border-white/35 transition cursor-pointer"
             >
               <Terminal className="w-3.5 h-3.5 text-[var(--hud-primary)]" />
               AI CMD
@@ -139,7 +135,7 @@ export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onO
                 audioEngine.playClick()
                 onOpenResume()
               }}
-              className="flex items-center gap-2 px-3.5 py-2.5 rounded-sm font-mono-tech text-[11px] tracking-[0.15em] uppercase border border-[var(--hud-primary)]/35 bg-black/40 text-[var(--hud-primary)] hover:bg-[var(--hud-primary)]/15 transition cursor-pointer"
+              className="flex items-center gap-2 px-3.5 py-2.5 hud-btn-cut font-mono-tech text-[11px] tracking-[0.15em] uppercase border border-[var(--hud-primary)]/35 bg-black/45 text-[var(--hud-primary)] hover:bg-[var(--hud-primary)]/15 transition cursor-pointer"
             >
               <FileText className="w-3.5 h-3.5" />
               CV
@@ -147,11 +143,11 @@ export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onO
           </div>
 
           {/* Telemetry Stat Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
             {PROFILE.heroStats.map((stat) => (
               <div
                 key={stat.label}
-                className="hud-panel hud-brackets rounded-sm p-3"
+                className="hud-panel hud-chamfer-sm hud-brackets p-3"
               >
                 <div className="font-mono-tech text-[10px] tracking-widest text-slate-400">
                   {stat.label}
@@ -192,7 +188,7 @@ export function ConstellationHudSection({
   return (
     <section
       id="constellation"
-      className="min-h-screen flex flex-col justify-between pt-24 pb-16 px-4 sm:px-6 relative z-20 pointer-events-none"
+      className="min-h-screen flex flex-col justify-between pt-24 pb-16 px-4 sm:px-6 relative z-20 pointer-events-none animate-stage-enter"
     >
       <div className="max-w-7xl mx-auto w-full flex flex-col lg:flex-row lg:items-start justify-between gap-4">
         <div className="hud-panel hud-brackets rounded-sm p-5 max-w-xl pointer-events-auto">
@@ -279,7 +275,7 @@ export function DeploymentsSection({ onInspectProject }) {
   return (
     <section
       id="deployments"
-      className="min-h-screen py-24 px-4 sm:px-6 relative z-20"
+      className="min-h-screen py-24 px-4 sm:px-6 relative z-20 animate-stage-enter"
     >
       <div className="max-w-7xl mx-auto">
         <div className="mb-10">
@@ -305,7 +301,7 @@ export function DeploymentsSection({ onInspectProject }) {
                   audioEngine.playLock()
                   onInspectProject(proj.id)
                 }}
-                className={`group relative overflow-hidden hud-panel hud-brackets rounded-sm p-6 border transition-all duration-300 cursor-pointer flex flex-col justify-between ${
+                className={`group relative overflow-hidden hud-panel hud-chamfer hud-brackets p-6 border transition-all duration-300 cursor-pointer flex flex-col justify-between ${
                   isSpotlight
                     ? 'md:col-span-2 border-[var(--hud-primary)]/50 hover:border-[var(--hud-primary)] hud-border-glow'
                     : 'border-[var(--hud-primary)]/25 hover:border-[var(--hud-primary)]/75'
@@ -584,9 +580,9 @@ export function UplinkSection({ themeId, onChangeTheme }) {
   return (
     <section
       id="uplink"
-      className="min-h-screen flex items-center pt-24 pb-24 px-4 sm:px-6 relative z-20"
+      className="min-h-screen flex items-center pt-24 pb-24 px-4 sm:px-6 relative z-20 animate-stage-enter"
     >
-      <div className="max-w-5xl mx-auto w-full hud-panel-bright hud-brackets rounded-sm p-6 sm:p-10">
+      <div className="max-w-5xl mx-auto w-full hud-panel-bright hud-chamfer hud-brackets p-6 sm:p-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Left Info & Channels */}
           <div className="lg:col-span-5 space-y-6">

@@ -124,24 +124,24 @@ export default function HudChrome({
               audioEngine.playClick()
               onSelectStage('showcase')
             }}
-            className="flex items-center gap-2.5 text-left group cursor-pointer"
+            className="flex items-center gap-2.5 text-left group cursor-pointer shrink-0"
           >
-            <div className="w-8 h-8 rounded-sm border border-[var(--hud-primary)]/50 bg-[var(--hud-primary)]/10 flex items-center justify-center group-hover:border-[var(--hud-primary)] transition">
+            <div className="w-8 h-8 rounded-sm border border-[var(--hud-primary)]/50 bg-[var(--hud-primary)]/10 flex items-center justify-center group-hover:border-[var(--hud-primary)] transition shrink-0">
               <Cpu className="w-4 h-4 text-[var(--hud-primary)]" />
             </div>
             <div className="leading-tight">
-              <div className="font-display text-xs sm:text-sm font-bold tracking-widest text-white flex items-center gap-1.5">
+              <div className="font-display text-xs sm:text-sm font-bold tracking-widest text-white flex items-center gap-1.5 whitespace-nowrap">
                 {PROFILE.callsign}
                 <span className="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               </div>
-              <div className="font-mono-tech text-[10px] tracking-widest text-slate-400 hidden sm:block">
-                SPATIAL AI SHOWCASE OS
+              <div className="font-mono-tech text-[10px] tracking-widest text-slate-400 hidden xl:block whitespace-nowrap">
+                SPATIAL AI SHOWCASE
               </div>
             </div>
           </button>
 
           {/* Desktop Stage Switcher */}
-          <nav className="hidden lg:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-1 shrink-0">
             {STAGES.map((item) => {
               const active = activeStage === item.id
               return (
@@ -153,7 +153,7 @@ export default function HudChrome({
                     audioEngine.playClick()
                     onSelectStage(item.id)
                   }}
-                  className={`px-3 py-1.5 rounded-sm font-mono-tech text-[11px] tracking-widest transition cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1.5 rounded-sm font-mono-tech text-[11px] tracking-wider whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
                     active
                       ? 'bg-[var(--hud-primary)]/20 text-[var(--hud-primary)] border border-[var(--hud-primary)]/50 hud-border-glow'
                       : 'text-slate-400 hover:text-white border border-transparent hover:border-white/10'

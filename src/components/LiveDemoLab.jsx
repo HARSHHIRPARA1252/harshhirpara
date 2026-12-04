@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { PROJECTS } from '../data/portfolioData'
 import { audioEngine } from '../audio/audioEngine'
+import SignalOscilloscope from './SignalOscilloscope'
 
 const DEMO_TABS = [
   { id: 'SHOPIFY-COD-AGENT', label: '01 VOICE AI AGENT', badge: 'LIVE SIM' },
@@ -222,26 +223,13 @@ function ShopifyVoiceDemo({ onActivity }) {
             </div>
           </div>
 
-          {/* Animated Voice Waveform Bars */}
-          <div className="flex items-end justify-center gap-1 h-12 mb-3 px-2 rounded-sm bg-black/50 border border-white/5">
-            {Array.from({ length: 28 }).map((_, i) => {
-              const active = callState === 'awaiting' || callState === 'dialing'
-              const barHeight = active
-                ? 24 + ((i * 19 + 11) % 68)
-                : 12 + ((i * 7) % 14)
-              return (
-                <span
-                  key={i}
-                  className={`w-1.5 rounded-full transition-all duration-300 ${
-                    active ? 'bg-[var(--hud-primary)] animate-pulse' : 'bg-white/15'
-                  }`}
-                  style={{
-                    height: `${barHeight}%`,
-                    animationDelay: `${(i % 6) * 90}ms`,
-                  }}
-                />
-              )
-            })}
+          {/* Live 60fps Audio Signal Oscilloscope */}
+          <div className="mb-3">
+            <SignalOscilloscope
+              active={callState === 'awaiting' || callState === 'dialing'}
+              height={58}
+              label="VOICE AI AUDIO CARRIER"
+            />
           </div>
 
           <div className="space-y-1.5 font-mono-tech text-xs max-h-40 overflow-y-auto">
@@ -376,15 +364,52 @@ function BgmiPredictorDemo({ onActivity }) {
         </div>
 
         <div className="flex items-center justify-between gap-4">
-          <div>
-            <div className="font-mono-tech text-[10px] text-slate-400">WIN PROBABILITY</div>
-            <div className="font-display text-4xl sm:text-5xl font-black text-[var(--hud-primary)] hud-text-glow">
-              {prediction.prob}%
+          <div className="flex items-center gap-4">
+            {/* Circular SVG Arc Probability Gauge */}
+            <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
+              <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="42"
+                  fill="none"
+                  stroke="rgba(255,255,255,0.1)"
+                  strokeWidth="8"
+                />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="42"
+                  fill="none"
+                  stroke="var(--hud-primary)"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={264}
+                  strokeDashoffset={264 - (264 * prediction.prob) / 100}
+                  className="transition-all duration-300"
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="font-display text-lg font-black text-white">
+                  {prediction.prob}%
+                </span>
+                <span className="font-mono-tech text-[8px] text-[var(--hud-primary)]">WWCD</span>
+              </div>
+            </div>
+
+            <div>
+              <div className="font-mono-tech text-[10px] text-slate-400">WIN PROBABILITY</div>
+              <div className="font-display text-2xl sm:text-3xl font-black text-[var(--hud-primary)] hud-text-glow">
+                {prediction.prob >= 50 ? 'HIGH' : 'MODERATE'}
+              </div>
+              <div className="font-mono-tech text-[10px] text-slate-400 mt-0.5">
+                CALIBRATED LOGISTIC ESTIMATE
+              </div>
             </div>
           </div>
-          <div className="text-right font-mono-tech text-xs text-slate-300">
+          <div className="hidden sm:block text-right font-mono-tech text-xs text-slate-300">
             <div>CLASS: {prediction.prob >= 50 ? 'FAVORED CONTENDER' : 'UNDERDOG'}</div>
-            <div className="text-[10px] text-slate-400 mt-0.5">CALIBRATED LOGISTIC ESTIMATE</div>
+            <div className="text-[10px] text-slate-400 mt-0.5">LEAK-SAFE FORM MODEL</div>
           </div>
         </div>
 
@@ -739,7 +764,7 @@ export default function LiveDemoLab({ onActivityChange, onInspectProject }) {
   const activeProject = PROJECTS.find((p) => p.id === activeTab)
 
   return (
-    <section className="min-h-screen pt-24 pb-24 px-4 sm:px-6 flex items-center relative z-20">
+    <section className="min-h-screen pt-24 pb-24 px-4 sm:px-6 flex items-center relative z-20 animate-stage-enter">
       <div className="max-w-7xl mx-auto w-full space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div>
@@ -780,7 +805,7 @@ export default function LiveDemoLab({ onActivityChange, onInspectProject }) {
                   audioEngine.playClick()
                   setActiveTab(t.id)
                 }}
-                className={`px-3.5 py-2 rounded-sm font-mono-tech text-[11px] tracking-wider border transition cursor-pointer flex items-center gap-2 ${
+                className={`px-3.5 py-2 hud-btn-cut font-mono-tech text-[11px] tracking-wider border transition cursor-pointer flex items-center gap-2 ${
                   active
                     ? 'bg-[var(--hud-primary)] text-slate-950 font-bold border-[var(--hud-primary)] hud-border-glow'
                     : 'hud-panel text-slate-300 border-white/15 hover:border-[var(--hud-primary)]/50'
@@ -800,7 +825,7 @@ export default function LiveDemoLab({ onActivityChange, onInspectProject }) {
         </div>
 
         {/* Active Interactive Simulator Container */}
-        <div className="hud-panel-bright hud-brackets rounded-sm p-5 sm:p-6">
+        <div className="hud-panel-bright hud-chamfer hud-brackets p-5 sm:p-6">
           {activeTab === 'SHOPIFY-COD-AGENT' && <ShopifyVoiceDemo onActivity={onActivityChange} />}
           {activeTab === 'ADST-ML' && <BgmiPredictorDemo onActivity={onActivityChange} />}
           {activeTab === 'QUIZ-PORTAL' && <QuizPortalDemo />}
