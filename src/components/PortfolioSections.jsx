@@ -65,9 +65,24 @@ export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onO
             </p>
           </div>
 
-          <p className="text-sm text-slate-300 max-w-xl leading-relaxed">
-            {PROFILE.tagline}
-          </p>
+          {/* Restyled Executive Bio Data Card */}
+          <div className="hud-panel hud-chamfer-sm border border-[var(--hud-primary)]/25 p-3.5 max-w-xl space-y-2.5">
+            <div className="flex items-center justify-between font-mono-tech text-[10px] tracking-[0.2em] text-[var(--hud-primary)] border-b border-white/10 pb-1.5">
+              <span>BIO DOSSIER // EXECUTIVE BRIEF</span>
+              <span className="text-emerald-400">VERIFIED PROFILE</span>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              {PROFILE.tagline}
+            </p>
+            <div className="grid grid-cols-2 gap-2 pt-1 font-mono-tech text-[10px]">
+              {PROFILE.bioMatrix.map((row) => (
+                <div key={row.key} className="bg-black/45 px-2.5 py-1.5 border border-white/10 rounded-sm">
+                  <div className="text-[9px] text-slate-400">{row.key}</div>
+                  <div className="text-white truncate">{row.val}</div>
+                </div>
+              ))}
+            </div>
+          </div>
 
           {/* Live 60fps Neural Signal Oscilloscope */}
           <div className="max-w-xl">
@@ -393,7 +408,7 @@ export function DeploymentsSection({ onInspectProject }) {
   )
 }
 
-export function ArchitectureSection() {
+export function ArchitectureSection({ onOpenCertificate }) {
   return (
     <section
       id="architecture"
@@ -415,7 +430,7 @@ export function ArchitectureSection() {
             {EXPERIENCE.map((item) => (
               <div
                 key={item.period}
-                className="hud-panel hud-brackets rounded-sm p-5 border-l-2 border-l-[var(--hud-primary)]"
+                className="hud-panel hud-chamfer-sm hud-brackets p-5 border-l-2 border-l-[var(--hud-primary)]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <span className="font-mono-tech text-xs text-[var(--hud-primary)] tracking-widest">
@@ -444,9 +459,37 @@ export function ArchitectureSection() {
           </div>
         </div>
 
-        {/* Performance Benchmark Matrix + Certifications */}
-        <div className="lg:col-span-5 flex flex-col justify-center space-y-5">
-          <div className="hud-panel-bright hud-brackets rounded-sm p-6 space-y-5">
+        {/* Biometric Profile + Benchmark Matrix + Certifications */}
+        <div className="lg:col-span-5 flex flex-col justify-start space-y-5">
+          {/* Full-Body Profile Frame */}
+          <div className="hud-panel-bright hud-chamfer hud-brackets p-4 flex flex-col sm:flex-row gap-4 items-center">
+            <img
+              src={PROFILE.fullPhotoUrl}
+              alt={`${PROFILE.name} — Full Profile`}
+              className="w-32 h-44 object-cover object-top hud-chamfer-sm border border-[var(--hud-primary)]/45 shrink-0"
+            />
+            <div className="space-y-2 min-w-0">
+              <div className="font-mono-tech text-[10px] tracking-[0.22em] text-[var(--hud-primary)]">
+                OPERATOR BIO // {PROFILE.callsign}
+              </div>
+              <h3 className="font-display text-lg font-bold text-white tracking-wider">
+                {PROFILE.name}
+              </h3>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                {PROFILE.tagline}
+              </p>
+              <div className="flex flex-wrap gap-1.5 pt-1 font-mono-tech text-[9px]">
+                <span className="px-2 py-0.5 bg-[var(--hud-primary)]/15 text-[var(--hud-primary)] border border-[var(--hud-primary)]/30">
+                  BENGALURU
+                </span>
+                <span className="px-2 py-0.5 bg-white/5 text-slate-300 border border-white/10">
+                  ORIGIN: GUJARAT
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="hud-panel-bright hud-chamfer-sm hud-brackets p-6 space-y-5">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="flex items-center gap-2 font-mono-tech text-xs tracking-[0.2em] text-[var(--hud-primary)]">
                 <Activity className="w-4 h-4" />
@@ -497,25 +540,52 @@ export function ArchitectureSection() {
               </a>
             </div>
             <div className="space-y-2">
-              {CERTIFICATIONS.map((cert) => (
-                <a
-                  key={cert.title}
-                  href={cert.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block p-2.5 rounded-sm bg-black/40 border border-white/10 hover:border-[var(--hud-primary)]/45 transition"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-white">{cert.title}</span>
-                    <span className="font-mono-tech text-[9px] px-1.5 py-0.5 rounded-sm bg-[var(--hud-primary)]/15 text-[var(--hud-primary)] shrink-0">
-                      {cert.category}
-                    </span>
-                  </div>
-                  <div className="font-mono-tech text-[10px] text-slate-400 mt-0.5">
-                    {cert.issuer}
-                  </div>
-                </a>
-              ))}
+              {CERTIFICATIONS.map((cert) =>
+                cert.pdfUrl ? (
+                  <button
+                    key={cert.title}
+                    type="button"
+                    onClick={() => {
+                      audioEngine.playLock()
+                      onOpenCertificate?.(cert)
+                    }}
+                    className="w-full text-left block p-3 rounded-sm bg-[var(--hud-primary)]/10 border border-[var(--hud-primary)]/45 hover:border-[var(--hud-primary)] transition cursor-pointer hud-border-glow"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-white">{cert.title}</span>
+                      <span className="font-mono-tech text-[9px] px-1.5 py-0.5 rounded-sm bg-[var(--hud-primary)] text-slate-950 font-bold shrink-0">
+                        VIEW PDF
+                      </span>
+                    </div>
+                    <div className="font-mono-tech text-[10px] text-[var(--hud-primary)] mt-1">
+                      {cert.issuer}
+                    </div>
+                    {cert.period && (
+                      <div className="font-mono-tech text-[9px] text-emerald-300 mt-1">
+                        {cert.period} • {cert.category}
+                      </div>
+                    )}
+                  </button>
+                ) : (
+                  <a
+                    key={cert.title}
+                    href={cert.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block p-2.5 rounded-sm bg-black/40 border border-white/10 hover:border-[var(--hud-primary)]/45 transition"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-white">{cert.title}</span>
+                      <span className="font-mono-tech text-[9px] px-1.5 py-0.5 rounded-sm bg-[var(--hud-primary)]/15 text-[var(--hud-primary)] shrink-0">
+                        {cert.category}
+                      </span>
+                    </div>
+                    <div className="font-mono-tech text-[10px] text-slate-400 mt-0.5">
+                      {cert.issuer}
+                    </div>
+                  </a>
+                )
+              )}
             </div>
           </div>
         </div>

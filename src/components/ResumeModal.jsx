@@ -50,40 +50,47 @@ export default function ResumeModal({ isOpen, onClose }) {
         {/* Resume Content */}
         <div className="space-y-6 text-slate-200 print:text-slate-900">
           {/* Header */}
-          <div className="border-b border-white/15 print:border-slate-300 pb-4">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-wider text-white print:text-slate-900">
-              {PROFILE.name}
-            </h2>
-            <p className="font-mono-tech text-xs sm:text-sm text-[var(--hud-primary)] print:text-slate-700 mt-1">
-              {PROFILE.role}
-            </p>
-            <div className="flex flex-wrap gap-x-5 gap-y-1.5 mt-3 font-mono-tech text-xs text-slate-300 print:text-slate-700">
-              <span className="flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[var(--hud-primary)] print:text-slate-700" />
-                Bengaluru, India (Origin: Gujarat)
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-[var(--hud-primary)] print:text-slate-700" />
-                {PROFILE.email}
-              </span>
-              <a
-                href={PROFILE.linkedin}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1 hover:underline"
-              >
-                {PROFILE.linkedinHandle}
-                <ExternalLink className="w-3 h-3 print:hidden" />
-              </a>
-              <a
-                href={PROFILE.github}
-                target="_blank"
-                rel="noreferrer"
-                className="flex items-center gap-1 hover:underline"
-              >
-                {PROFILE.githubHandle}
-                <ExternalLink className="w-3 h-3 print:hidden" />
-              </a>
+          <div className="border-b border-white/15 print:border-slate-300 pb-4 flex flex-col sm:flex-row sm:items-center gap-4">
+            <img
+              src={PROFILE.portraitUrl}
+              alt={PROFILE.name}
+              className="w-20 h-24 object-cover object-top rounded-sm border border-[var(--hud-primary)]/50 print:border-slate-400 shrink-0"
+            />
+            <div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-wider text-white print:text-slate-900">
+                {PROFILE.name}
+              </h2>
+              <p className="font-mono-tech text-xs sm:text-sm text-[var(--hud-primary)] print:text-slate-700 mt-1">
+                {PROFILE.role}
+              </p>
+              <div className="flex flex-wrap gap-x-5 gap-y-1.5 mt-3 font-mono-tech text-xs text-slate-300 print:text-slate-700">
+                <span className="flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[var(--hud-primary)] print:text-slate-700" />
+                  Bengaluru, India (Origin: Gujarat)
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-[var(--hud-primary)] print:text-slate-700" />
+                  {PROFILE.email}
+                </span>
+                <a
+                  href={PROFILE.linkedin}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1 hover:underline"
+                >
+                  {PROFILE.linkedinHandle}
+                  <ExternalLink className="w-3 h-3 print:hidden" />
+                </a>
+                <a
+                  href={PROFILE.github}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1 hover:underline"
+                >
+                  {PROFILE.githubHandle}
+                  <ExternalLink className="w-3 h-3 print:hidden" />
+                </a>
+              </div>
             </div>
           </div>
 

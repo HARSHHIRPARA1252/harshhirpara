@@ -8,6 +8,7 @@ import NodeInspectorModal from './components/NodeInspectorModal'
 import ProjectInspectorModal from './components/ProjectInspectorModal'
 import CommandHudModal from './components/CommandHudModal'
 import ResumeModal from './components/ResumeModal'
+import CertificateModal from './components/CertificateModal'
 import MouseAura from './components/MouseAura'
 import LiveDemoLab from './components/LiveDemoLab'
 import {
@@ -28,6 +29,7 @@ export default function App() {
   const [inspectedProjectId, setInspectedProjectId] = useState(null)
   const [commandOpen, setCommandOpen] = useState(false)
   const [resumeOpen, setResumeOpen] = useState(false)
+  const [selectedCert, setSelectedCert] = useState(null)
   const [ambientOn, setAmbientOn] = useState(false)
   const [pulseTrigger, setPulseTrigger] = useState(0)
   const [labActivity, setLabActivity] = useState(false)
@@ -68,7 +70,7 @@ export default function App() {
         e.preventDefault()
         audioEngine.playPulse()
         setPulseTrigger((c) => c + 1)
-      } else if (!inField && !commandOpen && !inspectedProjectId && !resumeOpen) {
+      } else if (!inField && !commandOpen && !inspectedProjectId && !resumeOpen && !selectedCert) {
         if (e.key === 'ArrowRight') {
           const idx = STAGES.findIndex((s) => s.id === activeStage)
           handleSelectStage(STAGES[(idx + 1) % STAGES.length].id)
@@ -85,11 +87,12 @@ export default function App() {
         setInspectedProjectId(null)
         setSelectedNodeId(null)
         setResumeOpen(false)
+        setSelectedCert(null)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [commandOpen, inspectedProjectId, resumeOpen, activeStage, handleSelectStage])
+  }, [commandOpen, inspectedProjectId, resumeOpen, selectedCert, activeStage, handleSelectStage])
 
   const handleToggleAmbient = useCallback(() => {
     const next = audioEngine.toggleAmbient()
@@ -175,7 +178,9 @@ export default function App() {
             <DeploymentsSection
               onInspectProject={(pid) => setInspectedProjectId(pid)}
             />
-            <ArchitectureSection />
+            <ArchitectureSection
+              onOpenCertificate={(cert) => setSelectedCert(cert)}
+            />
           </>
         )}
 
@@ -214,6 +219,11 @@ export default function App() {
       <ResumeModal
         isOpen={resumeOpen}
         onClose={() => setResumeOpen(false)}
+      />
+
+      <CertificateModal
+        certificate={selectedCert}
+        onClose={() => setSelectedCert(null)}
       />
     </div>
   )

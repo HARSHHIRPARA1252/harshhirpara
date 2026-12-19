@@ -57,8 +57,10 @@ export const PROFILE = {
   callsign: 'HARSH // AI-01',
   name: 'HIRPARA HARSH',
   role: 'AI ENGINEER & MCA SCHOLAR',
+  portraitUrl: `${import.meta.env.BASE_URL}images/harsh-portrait.jpg`,
+  fullPhotoUrl: `${import.meta.env.BASE_URL}images/harsh-full.jpg`,
   tagline:
-    'AI Engineer pursuing MCA at Alliance University (Bengaluru) after completing BCA at Silver Oak University (Gujarat). Building machine learning prediction pipelines, Python/Flask web systems, and developer automation tools.',
+    'Engineering production AI voice agents, calibrated ML prediction pipelines, and full-stack Python systems — turning applied intelligence into live software.',
   location: 'BENGALURU, IN  •  ORIGIN: GUJARAT',
   availability: 'OPEN FOR AI ENGINEER & ML INTERNSHIP / FULL-TIME ROLES',
   clearance: 'MCA 1ST YEAR // ALLIANCE UNIVERSITY',
@@ -69,11 +71,17 @@ export const PROFILE = {
   linkedin: 'https://www.linkedin.com/in/harshhirpara12',
   linkedinHandle: 'linkedin.com/in/harshhirpara12',
   certificationsUrl: 'https://www.linkedin.com/in/harshhirpara12/details/certifications/',
+  bioMatrix: [
+    { key: 'BASE // ORIGIN', val: 'Bengaluru, IN • Born in Gujarat' },
+    { key: 'POSTGRADUATE', val: 'MCA (1st Yr) — Alliance University' },
+    { key: 'UNDERGRADUATE', val: 'BCA — Silver Oak University' },
+    { key: 'INTERNSHIPS', val: '1M1B Applied AI + Digital Mktg' },
+  ],
   heroStats: [
     { label: 'LIVE & GITHUB', value: '5', sub: 'FEATURED PROJECTS' },
     { label: 'DEGREE TRACK', value: 'MCA Y1', sub: 'ALLIANCE UNIV.' },
-    { label: 'EXPERIENCE', value: 'LIVE + INT', sub: 'AI AGENT & MKTG' },
-    { label: 'CERTIFICATES', value: '4+ VERIFIED', sub: 'LINKEDIN & MORE' },
+    { label: 'AI INTERNSHIP', value: '70 HRS', sub: '1M1B • MICROSOFT' },
+    { label: 'CERTIFICATES', value: '7+ VERIFIED', sub: 'IBM • GOOGLE • PENN' },
   ],
   coreDirectives: [
     'AI Voice & Shopify COD Calling Agents',
@@ -442,6 +450,16 @@ export const PROJECTS = [
 
 export const EXPERIENCE = [
   {
+    period: 'OCT – DEC 2026 // 70 HRS',
+    role: 'APPLIED AI & GREEN SKILLS INTERN',
+    org: '1M1B FOUNDATION • MICROSOFT ELEVATE CSR INDIA',
+    sector: 'AI • DATA ANALYSIS • CLIMATE ACTION',
+    highlights: [
+      'Completed the 70-hour 1M1B Green Skills & Applied AI Internship supported by Microsoft Elevate, Govt. of Karnataka, and MeitY Startup Hub.',
+      'Applied Artificial Intelligence, Data Analysis, and sustainability engineering to build a real-world AI-enabled climate action project.',
+    ],
+  },
+  {
     period: 'LIVE PROJECT // FREELANCE',
     role: 'AI ENGINEER — SHOPIFY COD CALLING AGENT',
     org: 'INDEPENDENT / FREELANCE DELIVERY',
@@ -487,29 +505,97 @@ export const BENCHMARKS = [
   { label: 'Python & Flask Backend Systems (Quiz Portal, ML APIs, CLI)', value: 94, metric: 'CORE' },
   { label: 'Applied Machine Learning & Data Science (BGMI Win Predictor)', value: 90, metric: 'AI / ML' },
   { label: 'Frontend Web Engineering (HTML, CSS, JS, React & 3D Web)', value: 88, metric: 'WEB UI' },
-  { label: 'Certifications & Verified Credentials (LinkedIn + Courses)', value: 92, metric: '4+ CERTS' },
+  { label: 'Certifications (Microsoft, IBM, Google, UPenn & More)', value: 96, metric: '7+ CERTS' },
 ]
 
 export const CERTIFICATIONS = [
   {
-    title: 'LinkedIn Verified Technical Certifications (3–4 Credentials)',
-    issuer: 'View Verified Badges on LinkedIn',
-    category: 'AI / PYTHON / DATA',
+    id: '1m1b-applied-ai',
+    title: 'Green Skills & Applied AI for Climate Action (70 Hrs)',
+    issuer: '1M1B Foundation • Microsoft Elevate CSR India • Govt. of Karnataka • MeitY Startup Hub',
+    period: 'Oct – Dec 2026',
+    category: 'APPLIED AI INTERNSHIP',
+    details:
+      '70 hours of experiential learning in Green Skills, Artificial Intelligence, Data Analysis, and development of a real-world AI-enabled sustainability project.',
+    pdfUrl: `${import.meta.env.BASE_URL}certificates/1m1b-green-skills-applied-ai.pdf`,
+    previewUrl: `${import.meta.env.BASE_URL}certificates/1m1b-green-skills-applied-ai.png`,
+    url: `${import.meta.env.BASE_URL}certificates/1m1b-green-skills-applied-ai.pdf`,
+  },
+  {
+    id: 'google-python',
+    title: 'Crash Course on Python',
+    issuer: 'Google • Authorized Course via Coursera',
+    period: 'Oct 21, 2026',
+    category: 'GOOGLE // PYTHON',
+    details:
+      'Completed Google’s Crash Course on Python certification on Coursera covering Python scripting, data structures, OOP, and automation.',
+    pdfUrl: `${import.meta.env.BASE_URL}certificates/google-crash-course-python.pdf`,
+    previewUrl: `${import.meta.env.BASE_URL}certificates/google-crash-course-python.png`,
+    verifyUrl: 'https://coursera.org/verify/5P8706O51XF8',
+    url: 'https://coursera.org/verify/5P8706O51XF8',
+  },
+  {
+    id: 'ibm-supervised-ml',
+    title: 'Supervised Machine Learning: Regression',
+    issuer: 'IBM • Authorized Course via Coursera',
+    period: 'Oct 11, 2026',
+    category: 'IBM // ML',
+    details:
+      'Completed IBM’s Supervised Machine Learning: Regression certification on Coursera covering linear, polynomial, and regularized regression modeling.',
+    pdfUrl: `${import.meta.env.BASE_URL}certificates/ibm-supervised-ml-regression.pdf`,
+    previewUrl: `${import.meta.env.BASE_URL}certificates/ibm-supervised-ml-regression.png`,
+    verifyUrl: 'https://coursera.org/verify/O67KVLMXL226',
+    url: 'https://coursera.org/verify/O67KVLMXL226',
+  },
+  {
+    id: 'upenn-data-analysis',
+    title: 'Data Analysis Using Python',
+    issuer: 'University of Pennsylvania • Authorized Course via Coursera',
+    period: 'Oct 8, 2026',
+    category: 'UPENN // PYTHON',
+    details:
+      'Completed University of Pennsylvania’s Data Analysis Using Python certification on Coursera covering data manipulation, statistical exploration, and Python analytics.',
+    pdfUrl: `${import.meta.env.BASE_URL}certificates/upenn-data-analysis-python.pdf`,
+    previewUrl: `${import.meta.env.BASE_URL}certificates/upenn-data-analysis-python.png`,
+    verifyUrl: 'https://coursera.org/verify/CJ25F9OQL2O1',
+    url: 'https://coursera.org/verify/CJ25F9OQL2O1',
+  },
+  {
+    id: 'ibm-eda-ml',
+    title: 'Exploratory Data Analysis for Machine Learning',
+    issuer: 'IBM • Authorized Course via Coursera',
+    period: 'Oct 7, 2026',
+    category: 'IBM // EDA',
+    details:
+      'Completed IBM’s Exploratory Data Analysis for Machine Learning certification on Coursera covering feature distribution analysis, data cleaning, and hypothesis testing.',
+    pdfUrl: `${import.meta.env.BASE_URL}certificates/ibm-eda-machine-learning.pdf`,
+    previewUrl: `${import.meta.env.BASE_URL}certificates/ibm-eda-machine-learning.png`,
+    verifyUrl: 'https://coursera.org/verify/UWIIM1G254IB',
+    url: 'https://coursera.org/verify/UWIIM1G254IB',
+  },
+  {
+    id: 'linkedin-certs',
+    title: 'Additional LinkedIn Verified Technical Badges',
+    issuer: 'View Full Credentials List on LinkedIn',
+    category: 'LINKEDIN',
     url: 'https://www.linkedin.com/in/harshhirpara12/details/certifications/',
   },
   {
+    id: 'digital-mktg',
     title: 'Digital Marketing Internship Certificate',
     issuer: 'Completed Industry Internship',
     category: 'ANALYTICS & GROWTH',
     url: 'https://www.linkedin.com/in/harshhirpara12',
   },
   {
+    id: 'bca-degree',
     title: 'BCA Degree — Computer Applications',
     issuer: 'Silver Oak University, Gujarat',
     category: 'UNDERGRADUATE',
     url: 'https://www.linkedin.com/in/harshhirpara12',
   },
   {
+    id: 'mca-degree',
     title: 'MCA — Master of Computer Applications (1st Year)',
     issuer: 'Alliance University, Bengaluru',
     category: 'IN PROGRESS',

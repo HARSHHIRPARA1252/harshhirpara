@@ -27,8 +27,8 @@ function evaluateQuery(input) {
   if (q.includes('git') || q.includes('automation') || q.includes('blood')) {
     return `Harsh also built GitCommit Suite (Python CLI + GUI automating multi-repo Git Bash workflows) and BloodConnect 360 (responsive multi-page emergency blood donor finder web app).`
   }
-  if (q.includes('edu') || q.includes('mca') || q.includes('bca') || q.includes('college') || q.includes('intern') || q.includes('cert')) {
-    return `Hirpara Harsh (born in Gujarat, based in Bengaluru) completed his BCA at Silver Oak University, completed a Digital Marketing internship, holds multiple LinkedIn & technical certifications, and is currently pursuing his 1st year MCA at Alliance University.`
+  if (q.includes('edu') || q.includes('mca') || q.includes('bca') || q.includes('college') || q.includes('intern') || q.includes('cert') || q.includes('1m1b') || q.includes('microsoft') || q.includes('green') || q.includes('ibm') || q.includes('google') || q.includes('coursera') || q.includes('penn') || q.includes('eda')) {
+    return `Hirpara Harsh (born in Gujarat, based in Bengaluru) completed the 70-hour 1M1B Green Skills & Applied AI Internship (Microsoft Elevate CSR India), earned Coursera certificates from Google (Crash Course on Python), IBM (Supervised ML: Regression & EDA for ML), and University of Pennsylvania (Data Analysis Using Python), completed a Digital Marketing internship, graduated BCA from Silver Oak University, and is pursuing his 1st year MCA at Alliance University.`
   }
   if (q.includes('hire') || q.includes('role') || q.includes('contact') || q.includes('email') || q.includes('linkedin')) {
     return `${PROFILE.name} is ${PROFILE.availability}. Email: ${PROFILE.email} | LinkedIn: ${PROFILE.linkedin} | GitHub: ${PROFILE.github}`
