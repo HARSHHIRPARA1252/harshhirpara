@@ -65,24 +65,9 @@ export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onO
             </p>
           </div>
 
-          {/* Restyled Executive Bio Data Card */}
-          <div className="hud-panel hud-chamfer-sm border border-[var(--hud-primary)]/25 p-3.5 max-w-xl space-y-2.5">
-            <div className="flex items-center justify-between font-mono-tech text-[10px] tracking-[0.2em] text-[var(--hud-primary)] border-b border-white/10 pb-1.5">
-              <span>BIO DOSSIER // EXECUTIVE BRIEF</span>
-              <span className="text-emerald-400">VERIFIED PROFILE</span>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-              {PROFILE.tagline}
-            </p>
-            <div className="grid grid-cols-2 gap-2 pt-1 font-mono-tech text-[10px]">
-              {PROFILE.bioMatrix.map((row) => (
-                <div key={row.key} className="bg-black/45 px-2.5 py-1.5 border border-white/10 rounded-sm">
-                  <div className="text-[9px] text-slate-400">{row.key}</div>
-                  <div className="text-white truncate">{row.val}</div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <p className="text-sm text-slate-300 max-w-xl leading-relaxed">
+            {PROFILE.tagline}
+          </p>
 
           {/* Live 60fps Neural Signal Oscilloscope */}
           <div className="max-w-xl">
