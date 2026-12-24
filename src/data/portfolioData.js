@@ -69,12 +69,6 @@ export const PROFILE = {
   linkedin: 'https://www.linkedin.com/in/harshhirpara12',
   linkedinHandle: 'linkedin.com/in/harshhirpara12',
   certificationsUrl: 'https://www.linkedin.com/in/harshhirpara12/details/certifications/',
-  bioMatrix: [
-    { key: 'BASE // ORIGIN', val: 'Bengaluru, IN • Born in Gujarat' },
-    { key: 'POSTGRADUATE', val: 'MCA (1st Yr) — Alliance University' },
-    { key: 'UNDERGRADUATE', val: 'BCA — Silver Oak University' },
-    { key: 'INTERNSHIPS', val: '1M1B Applied AI + Digital Mktg' },
-  ],
   heroStats: [
     { label: 'LIVE & GITHUB', value: '5', sub: 'FEATURED PROJECTS' },
     { label: 'DEGREE TRACK', value: 'MCA Y1', sub: 'ALLIANCE UNIV.' },

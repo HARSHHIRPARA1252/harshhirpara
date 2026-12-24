@@ -33,7 +33,6 @@ import {
 } from '../data/portfolioData'
 import { audioEngine } from '../audio/audioEngine'
 import ScrambleText from './ScrambleText'
-import HoloIdCard from './HoloIdCard'
 import SignalOscilloscope from './SignalOscilloscope'
 
 export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onOpenResume }) {
@@ -163,12 +162,17 @@ export function CoreHeroSection({ onNavigate, onOpenCommand, onTriggerPulse, onO
           </div>
         </div>
 
-        {/* Right Column: 3D-Tilting Holographic Credential Pass */}
-        <div className="lg:col-span-5 flex flex-col items-center justify-center">
-          <HoloIdCard
-            onOpenResume={onOpenResume}
-            onLaunchLab={() => onNavigate('lab')}
-          />
+        {/* Right Column: Open 3D Neural Core Showcase */}
+        <div className="lg:col-span-5 hidden lg:flex flex-col items-end justify-end min-h-[380px] pointer-events-none">
+          <div className="hud-panel hud-chamfer-sm p-4 max-w-xs border border-[var(--hud-primary)]/30 pointer-events-auto">
+            <div className="flex items-center gap-2 font-mono-tech text-[10px] tracking-[0.2em] text-[var(--hud-primary)] mb-1">
+              <Orbit className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '9s' }} />
+              LIVE 3D NEURAL CORE
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Drag anywhere in open space to orbit the 3D core, press <span className="text-[var(--hud-primary)] font-mono-tech">Space</span> for a quantum pulse, or launch the Live Lab.
+            </p>
+          </div>
         </div>
       </div>
     </section>
