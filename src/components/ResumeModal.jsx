@@ -50,16 +50,10 @@ export default function ResumeModal({ isOpen, onClose }) {
         {/* Resume Content */}
         <div className="space-y-6 text-slate-200 print:text-slate-900">
           {/* Header */}
-          <div className="border-b border-white/15 print:border-slate-300 pb-4 flex flex-col sm:flex-row sm:items-center gap-4">
-            <img
-              src={PROFILE.portraitUrl}
-              alt={PROFILE.name}
-              className="w-20 h-24 object-cover object-top rounded-sm border border-[var(--hud-primary)]/50 print:border-slate-400 shrink-0"
-            />
-            <div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-wider text-white print:text-slate-900">
-                {PROFILE.name}
-              </h2>
+          <div className="border-b border-white/15 print:border-slate-300 pb-4">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-wider text-white print:text-slate-900">
+              {PROFILE.name}
+            </h2>
               <p className="font-mono-tech text-xs sm:text-sm text-[var(--hud-primary)] print:text-slate-700 mt-1">
                 {PROFILE.role}
               </p>
@@ -91,7 +85,6 @@ export default function ResumeModal({ isOpen, onClose }) {
                   <ExternalLink className="w-3 h-3 print:hidden" />
                 </a>
               </div>
-            </div>
           </div>
 
           {/* Summary */}

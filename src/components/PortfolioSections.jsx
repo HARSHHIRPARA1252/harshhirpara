@@ -444,36 +444,8 @@ export function ArchitectureSection({ onOpenCertificate }) {
           </div>
         </div>
 
-        {/* Biometric Profile + Benchmark Matrix + Certifications */}
+        {/* Benchmark Matrix + Certifications */}
         <div className="lg:col-span-5 flex flex-col justify-start space-y-5">
-          {/* Full-Body Profile Frame */}
-          <div className="hud-panel-bright hud-chamfer hud-brackets p-4 flex flex-col sm:flex-row gap-4 items-center">
-            <img
-              src={PROFILE.fullPhotoUrl}
-              alt={`${PROFILE.name} — Full Profile`}
-              className="w-32 h-44 object-cover object-top hud-chamfer-sm border border-[var(--hud-primary)]/45 shrink-0"
-            />
-            <div className="space-y-2 min-w-0">
-              <div className="font-mono-tech text-[10px] tracking-[0.22em] text-[var(--hud-primary)]">
-                OPERATOR BIO // {PROFILE.callsign}
-              </div>
-              <h3 className="font-display text-lg font-bold text-white tracking-wider">
-                {PROFILE.name}
-              </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                {PROFILE.tagline}
-              </p>
-              <div className="flex flex-wrap gap-1.5 pt-1 font-mono-tech text-[9px]">
-                <span className="px-2 py-0.5 bg-[var(--hud-primary)]/15 text-[var(--hud-primary)] border border-[var(--hud-primary)]/30">
-                  BENGALURU
-                </span>
-                <span className="px-2 py-0.5 bg-white/5 text-slate-300 border border-white/10">
-                  ORIGIN: GUJARAT
-                </span>
-              </div>
-            </div>
-          </div>
-
           <div className="hud-panel-bright hud-chamfer-sm hud-brackets p-6 space-y-5">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div className="flex items-center gap-2 font-mono-tech text-xs tracking-[0.2em] text-[var(--hud-primary)]">

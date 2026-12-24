@@ -57,8 +57,6 @@ export const PROFILE = {
   callsign: 'HARSH // AI-01',
   name: 'HIRPARA HARSH',
   role: 'AI ENGINEER & MCA SCHOLAR',
-  portraitUrl: `${import.meta.env.BASE_URL}images/harsh-portrait.jpg`,
-  fullPhotoUrl: `${import.meta.env.BASE_URL}images/harsh-full.jpg`,
   tagline:
     'Engineering production AI voice agents, calibrated ML prediction pipelines, and full-stack Python systems — turning applied intelligence into live software.',
   location: 'BENGALURU, IN  •  ORIGIN: GUJARAT',
